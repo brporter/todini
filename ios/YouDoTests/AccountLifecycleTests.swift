@@ -286,6 +286,19 @@ final class AccountLifecycleTests: XCTestCase {
         }
     }
 
+    func testSignInDiagnostics() {
+        let failure = NSError(domain: MSALErrorDomain, code: -1, userInfo: [
+            MSALInternalErrorCodeKey: -42,
+            NSLocalizedDescriptionKey: "sensitive callback"
+        ])
+        XCTAssertEqual(SignInStep.provider.failure(failure), "provider: MSAL -1 (internal -42)")
+        let cancelled = NSError(domain: MSALErrorDomain, code: -2)
+        XCTAssertEqual(SignInStep.provider.failure(cancelled), "provider: MSAL -2")
+        let rejected = AccountError.status(HTTPStatus.unauthorized)
+        XCTAssertEqual(SignInStep.exchange.failure(rejected), "exchange: HTTP 401")
+        XCTAssertEqual(SignInStep.challenge.failure(URLError(.timedOut)), "challenge: error -1001")
+    }
+
     func testProviderRequests() async throws {
         AppClient.handle(URL(string: "msauth.com.getyoudo.ios://auth")!)
         AppClient.handle(URL(string: "example://callback")!)
