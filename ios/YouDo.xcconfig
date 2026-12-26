@@ -1,0 +1,4 @@
+#include "SignIn.xcconfig"
+
+// Locate dynamic frameworks embedded in the app bundle.
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks

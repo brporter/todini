@@ -33,6 +33,7 @@
 		A10000000000000000000012 /* YouDoUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = YouDoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000022 /* YouDoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = YouDoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10000000000000000000008 /* SignIn.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = SignIn.xcconfig; sourceTree = "<group>"; };
+		B10000000000000000000009 /* YouDo.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = YouDo.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -58,6 +59,7 @@
 			isa = PBXGroup;
 			children = (
 				B10000000000000000000008 /* SignIn.xcconfig */,
+				B10000000000000000000009 /* YouDo.xcconfig */,
 				A10000000000000000000003 /* YouDo */,
 				A10000000000000000000011 /* YouDoUITests */,
 				A10000000000000000000021 /* YouDoTests */,
@@ -304,7 +306,7 @@
 		};
 		A1000000000000000000000E /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = B10000000000000000000008 /* SignIn.xcconfig */;
+			baseConfigurationReference = B10000000000000000000009 /* YouDo.xcconfig */;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = YouDo/Debug.entitlements;
@@ -326,7 +328,7 @@
 		};
 		A1000000000000000000000F /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = B10000000000000000000008 /* SignIn.xcconfig */;
+			baseConfigurationReference = B10000000000000000000009 /* YouDo.xcconfig */;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = YouDo/Release.entitlements;
