@@ -15,8 +15,36 @@ private final class CancelLogin: GoogleLogin, MicrosoftLogin {
     }
 
     func acquireToken(with parameters: MSALInteractiveTokenParameters) async throws -> MSALResult {
+        XCTAssertEqual(parameters.promptType, .login)
         XCTAssertEqual(parameters.extraQueryParameters?["nonce"], "nonce")
         throw CancellationError()
+    }
+}
+
+private final class MicrosoftProfile: MSALTenantProfile {
+    override var claims: [String: Any]? { ["nonce": "server-nonce", "aud": "client"] }
+}
+
+private final class MicrosoftResult: MSALResult, @unchecked Sendable {
+    override var idToken: String? { "fixture" }
+    override var tenantProfile: MSALTenantProfile { profile }
+    private let profile: MSALTenantProfile
+
+    init(profile: MSALTenantProfile) {
+        self.profile = profile
+        super.init()
+    }
+}
+
+private final class MicrosoftBrowser: MicrosoftLogin {
+    let profile: MSALTenantProfile
+
+    init(profile: MSALTenantProfile) { self.profile = profile }
+
+    func acquireToken(with parameters: MSALInteractiveTokenParameters) async throws -> MSALResult {
+        XCTAssertEqual(MSALGlobalConfig.brokerAvailability, .none)
+        XCTAssertEqual(parameters.extraQueryParameters?["nonce"], "server-nonce")
+        return MicrosoftResult(profile: profile)
     }
 }
 
@@ -67,6 +95,11 @@ private final class AccountProtocol: URLProtocol, @unchecked Sendable {
         let mode = url.pathComponents[1]
         let response: (Int, String)
         switch url.lastPathComponent {
+        case "session" where mode == "msbrowser" || mode == "msrejected":
+            response = (200, #"{"providers":["microsoft"],"ios":[{"provider":"microsoft","client":"client","server":"client","issuer":"https://login.microsoftonline.com/common/v2.0"}]}"#)
+        case "login" where mode == "msrejected": response = (HTTPStatus.unauthorized, "")
+        case "login" where mode == "msbrowser":
+            response = (200, #"{"token":"new","account":{"id":"72","provider":"microsoft"}}"#)
         case "session" where mode == "empty":
             response = (200, #"{"providers":[]}"#)
         case "session":
@@ -283,6 +316,46 @@ final class AccountLifecycleTests: XCTestCase {
             XCTAssertTrue(content.navigation.showDataSettings)
             await model.signOut()
         }
+    }
+
+    func testMicrosoftBrowser() async throws {
+        for mode in ["msbrowser", "msrejected"] {
+            try await fixture(mode) { model, origin in
+                await model.signOut()
+                await model.loadProviders()
+                let original = MSALGlobalConfig.brokerAvailability
+                let profile = mode == "msbrowser" ? MicrosoftProfile() : MSALTenantProfile()
+                var clients = SignInClients()
+                clients.microsoft = { _ in MicrosoftBrowser(profile: profile) }
+
+                await model.signIn("microsoft", clients: clients) { _ in throw CancellationError() }
+                XCTAssertEqual(MSALGlobalConfig.brokerAvailability, original)
+                let saved = try CredentialStore.load(origin: origin)
+                if mode == "msrejected" {
+                    XCTAssertFalse(model.signedIn)
+                    XCTAssertNil(saved)
+                    XCTAssertEqual(model.accountIssue, "Couldn’t sign in. Try again.")
+                    return
+                }
+
+                XCTAssertTrue(model.signedIn)
+                XCTAssertEqual(saved?.account.provider, "microsoft")
+                await model.signOut()
+            }
+        }
+    }
+
+    func testSignInDiagnostics() {
+        let failure = NSError(domain: MSALErrorDomain, code: -1, userInfo: [
+            MSALInternalErrorCodeKey: -42,
+            NSLocalizedDescriptionKey: "sensitive callback"
+        ])
+        XCTAssertEqual(SignInStep.provider.failure(failure), "provider: MSAL -1 (internal -42)")
+        let cancelled = NSError(domain: MSALErrorDomain, code: -2)
+        XCTAssertEqual(SignInStep.provider.failure(cancelled), "provider: MSAL -2")
+        let rejected = AccountError.status(HTTPStatus.unauthorized)
+        XCTAssertEqual(SignInStep.exchange.failure(rejected), "exchange: HTTP 401")
+        XCTAssertEqual(SignInStep.challenge.failure(URLError(.timedOut)), "challenge: error -1001")
     }
 
     func testProviderRequests() async throws {

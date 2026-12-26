@@ -1,4 +1,5 @@
 import AuthenticationServices
+import OSLog
 import SwiftUI
 @preconcurrency import GoogleSignIn
 @preconcurrency import MSAL
@@ -16,6 +17,23 @@ protocol MicrosoftLogin {
 
 extension GIDSignIn: GoogleLogin {}
 extension MSALPublicClientApplication: MicrosoftLogin {}
+
+enum SignInStep: String {
+    case browser, challenge, provider, exchange, keychain
+
+    // SDK messages and callback URLs can contain account details or tokens.
+    func failure(_ error: Error) -> String {
+        if case AccountError.status(let status) = error {
+            return "\(rawValue): HTTP \(status)"
+        }
+
+        let cause = error as NSError
+        guard cause.domain == MSALErrorDomain else { return "\(rawValue): error \(cause.code)" }
+        let code = "\(rawValue): MSAL \(cause.code)"
+        guard let detail = cause.userInfo[MSALInternalErrorCodeKey] as? Int else { return code }
+        return "\(code) (internal \(detail))"
+    }
+}
 
 @MainActor
 struct SignInClients {
@@ -78,12 +96,37 @@ struct AppClient: Decodable {
         guard let url = URL(string: issuer) else { throw AccountError.invalidResponse }
         let authority = try MSALAADAuthority(url: url.deletingLastPathComponent())
         let config = MSALPublicClientApplicationConfig(clientId: client, redirectUri: "msauth.com.getyoudo.ios://auth", authority: authority)
+
+        // Authenticator can omit the one-time nonce YouDo requires. Use MSAL’s browser.
+        let previous = MSALGlobalConfig.brokerAvailability
+        MSALGlobalConfig.brokerAvailability = .none
+        defer { MSALGlobalConfig.brokerAvailability = previous }
+
         let app = try clients.microsoft(config)
         let web = MSALWebviewParameters(authPresentationViewController: presenter)
         let parameters = MSALInteractiveTokenParameters(scopes: ["email"], webviewParameters: web)
+        parameters.promptType = .login
         parameters.extraQueryParameters = ["nonce": nonce]
-        return try await Self.token(app.acquireToken(with: parameters).idToken)
+        let result = try await app.acquireToken(with: parameters)
+        let proof = try Self.token(result.idToken)
+
+        #if DEBUG
+        // These comparisons are diagnostic only. The server verifies the signed token.
+        let claims = result.tenantProfile.claims
+        let challenge = Self.compare(claims?["nonce"], with: nonce)
+        let audience = Self.compare(claims?["aud"], with: server)
+        let log = Logger(subsystem: "com.getyoudo.ios", category: "SignIn")
+        log.notice("Microsoft sign-in: browser, nonce \(challenge, privacy: .public), audience \(audience, privacy: .public)")
+        #endif
+        return proof
     }
+
+    #if DEBUG
+    private static func compare(_ claim: Any?, with expected: String) -> String {
+        guard let value = claim as? String else { return "unavailable" }
+        return value == expected ? "matched" : "mismatched"
+    }
+    #endif
 
     static func proof(_ data: Data?) throws -> String {
         guard let data, let code = String(data: data, encoding: .utf8) else { throw AccountError.authenticationFailed }

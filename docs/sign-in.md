@@ -196,6 +196,20 @@ equal to `YOUDO_MICROSOFT_CLIENT_ID`. Test personal, work and school accounts.
 Leave the iOS ID unset to use browser sign-in. See [MSAL setup](https://learn.microsoft.com/en-us/entra/msal/objc/single-sign-on-macos-ios).
 The server rejects different Microsoft IDs (`backend/src/oidc.rs:191-201`).
 
+With the iOS ID configured, YouDo uses the Microsoft SDK’s system browser
+on the first tap. Authenticator account selection can return a result
+without the one-time value (nonce) YouDo requires for this sign-in.
+Microsoft may still request verification through Authenticator
+(`ios/YouDo/ProviderSignIn.swift:100-111`).
+
+If sign-in fails, filter the Xcode console for `Sign-in failed at`.
+The `provider` step covers the Microsoft SDK. The
+`exchange` step covers sending the proof to YouDo and reading its response.
+In Debug builds, `Microsoft sign-in:` also shows whether the SDK’s nonce
+and audience match the challenge and app registration. These checks never
+replace server validation (`ios/YouDo/ProviderSignIn.swift:113-129`).
+Share only those two lines. Keep tokens and callback URLs private.
+
 ## Cross-device tests
 
 1. Follow [the development tunnel instructions](../TESTING.md#https-tunnel).
