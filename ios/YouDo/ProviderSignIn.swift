@@ -1,4 +1,5 @@
 import AuthenticationServices
+import OSLog
 import SwiftUI
 @preconcurrency import GoogleSignIn
 @preconcurrency import MSAL
@@ -47,6 +48,8 @@ struct ProviderOptions: Decodable {
     static let labels = ["apple": "Apple", "google": "Google", "microsoft": "Microsoft"]
 }
 
+enum MicrosoftRoute: String { case automatic, browser }
+
 struct AppClient: Decodable {
     let provider: String
     let client: String
@@ -75,7 +78,8 @@ struct AppClient: Decodable {
     // The SDKs own presentation. Only a short-lived proof goes to YouDo.
     @MainActor
     func authenticate(_ nonce: String, apple: AppleRequest,
-                      clients: SignInClients = SignInClients()) async throws -> String {
+                      clients: SignInClients = SignInClients(),
+                      microsoftRoute: MicrosoftRoute = .automatic) async throws -> String {
         if provider == "apple" {
             let request = ASAuthorizationAppleIDProvider().createRequest()
             request.requestedScopes = [.email]
@@ -95,14 +99,38 @@ struct AppClient: Decodable {
         guard let url = URL(string: issuer) else { throw AccountError.invalidResponse }
         let authority = try MSALAADAuthority(url: url.deletingLastPathComponent())
         let config = MSALPublicClientApplicationConfig(clientId: client, redirectUri: "msauth.com.getyoudo.ios://auth", authority: authority)
+
+        // MSAL exposes broker selection globally. Limit the override to this attempt.
+        let previous = MSALGlobalConfig.brokerAvailability
+        if microsoftRoute == .browser { MSALGlobalConfig.brokerAvailability = .none }
+        defer { MSALGlobalConfig.brokerAvailability = previous }
+
         let app = try clients.microsoft(config)
         let web = MSALWebviewParameters(authPresentationViewController: presenter)
         let parameters = MSALInteractiveTokenParameters(scopes: ["email"], webviewParameters: web)
         // Authenticator can reuse a token with an earlier nonce after account selection.
         parameters.promptType = .login
         parameters.extraQueryParameters = ["nonce": nonce]
-        return try await Self.token(app.acquireToken(with: parameters).idToken)
+        let result = try await app.acquireToken(with: parameters)
+        let proof = try Self.token(result.idToken)
+
+        #if DEBUG
+        // These comparisons are diagnostic only. The server verifies the signed token.
+        let claims = result.tenantProfile.claims
+        let challenge = Self.compare(claims?["nonce"], with: nonce)
+        let audience = Self.compare(claims?["aud"], with: server)
+        let log = Logger(subsystem: "com.getyoudo.ios", category: "SignIn")
+        log.notice("Microsoft sign-in: \(microsoftRoute.rawValue, privacy: .public), nonce \(challenge, privacy: .public), audience \(audience, privacy: .public)")
+        #endif
+        return proof
     }
+
+    #if DEBUG
+    private static func compare(_ claim: Any?, with expected: String) -> String {
+        guard let value = claim as? String else { return "unavailable" }
+        return value == expected ? "matched" : "mismatched"
+    }
+    #endif
 
     static func proof(_ data: Data?) throws -> String {
         guard let data, let code = String(data: data, encoding: .utf8) else { throw AccountError.authenticationFailed }

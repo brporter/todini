@@ -83,24 +83,29 @@ final class WorkspaceModel {
     }
 
     private(set) var options: ProviderOptions?
+    private var microsoftRoute = MicrosoftRoute.automatic
 
     func loadProviders() async {
         options = try? await accountService?.options()
     }
 
-    func signIn(_ provider: String, apple: AppClient.AppleRequest? = nil) async {
+    func signIn(_ provider: String, clients: SignInClients = SignInClients(),
+                apple: AppClient.AppleRequest? = nil) async {
         guard let accountService, !accountBusy else { return }
         accountBusy = true
         accountIssue = nil
         defer { accountBusy = false }
         var step = SignInStep.browser
+        let route = microsoftRoute
+        microsoftRoute = .automatic
         do {
             let candidate: NativeCredential
             if let apple, let client = options?.ios?.first(where: { $0.provider == provider && $0.installed }) {
                 step = .challenge
                 candidate = try await accountService.nativeLogin(provider) { nonce in
                     step = .provider
-                    let proof = try await client.authenticate(nonce, apple: apple)
+                    let proof = try await client.authenticate(nonce, apple: apple, clients: clients,
+                                                              microsoftRoute: route)
                     step = .exchange
                     return proof
                 }
@@ -121,6 +126,13 @@ final class WorkspaceModel {
         } catch {
             let log = Logger(subsystem: "com.getyoudo.ios", category: "SignIn")
             log.error("Sign-in failed at \(step.failure(error), privacy: .public)")
+            if provider == "microsoft", step == .exchange, route == .automatic,
+               case AccountError.status(HTTPStatus.unauthorized) = error {
+                microsoftRoute = .browser
+                accountIssue = "Tap Sign in with Microsoft again to try in your browser."
+                return
+            }
+
             accountIssue = "Couldn’t sign in. Try again."
         }
     }
