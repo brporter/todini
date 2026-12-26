@@ -198,10 +198,14 @@ final class AccountLifecycleTests: XCTestCase {
                 XCTAssertNotNil(UIImage(named: name), "Missing sign-in logo for " + name)
             }
 
-            let buttons = render(SignInOptions(model: model))
-            let size = buttons.sizeThatFits(in: CGSize(width: 320, height: 600))
-            XCTAssertEqual(size.width, 320, accuracy: 1)
-            XCTAssertGreaterThanOrEqual(size.height, 3 * 44)
+            for scheme in [ColorScheme.light, .dark] {
+                let buttons = render(SignInOptions(model: model)
+                    .environment(\.colorScheme, scheme)
+                    .dynamicTypeSize(.accessibility5))
+                let size = buttons.sizeThatFits(in: CGSize(width: 288, height: 600))
+                XCTAssertEqual(size.width, 288, accuracy: 1)
+                XCTAssertEqual(size.height, 3 * 44 + 2 * 12, accuracy: 1)
+            }
         }
     }
 
@@ -307,7 +311,7 @@ final class AccountLifecycleTests: XCTestCase {
             } catch is CancellationError {}
         }
         var tapped = false
-        let button = render(AppleSignInButton { tapped = true })
+        let button = render(AppleSignInButton(style: .whiteOutline) { tapped = true })
         func tap(_ view: UIView) {
             if let button = view as? ASAuthorizationAppleIDButton { button.sendActions(for: .touchUpInside) }
             for child in view.subviews { tap(child) }
