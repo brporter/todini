@@ -2,5 +2,5 @@
 GOOGLE_REVERSED_CLIENT_ID = com.getyoudo.ios.google-disabled
 #include? "SignIn.local.xcconfig"
 
-// Load MSAL from the app bundle on physical devices.
+// Locate dynamic frameworks embedded in the app bundle.
 LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks
