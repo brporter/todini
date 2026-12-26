@@ -112,6 +112,13 @@ fn check_credentials(fields: &HashMap<String, String>, id: &str) {
     assert_eq!(claims["sub"], id);
 }
 
+#[derive(Debug, serde::Deserialize, serde::Serialize)]
+struct DirectoryClaims {
+    oid: String,
+}
+
+impl openidconnect::AdditionalClaims for DirectoryClaims {}
+
 #[sqlx::test]
 #[ignore = "requires DATABASE_URL for a disposable PostgreSQL test database"]
 async fn browser_login_binding(pool: PgPool) {
@@ -157,20 +164,31 @@ async fn browser_login_binding(pool: PgPool) {
                 assert!(fields["code_verifier"].len() >= 43);
             }
             let now = chrono::DateTime::from(std::time::SystemTime::now());
-            let claims = CoreIdTokenClaims::new(
-                IssuerUrl::new(token_issuer).unwrap(),
-                vec![Audience::new(id.into())],
-                now + chrono::Duration::minutes(5),
-                now,
-                StandardClaims::new(SubjectIdentifier::new(subject.into()))
-                    .set_email(Some(openidconnect::EndUserEmail::new(
-                        "signed@example.org".into(),
-                    )))
-                    .set_email_verified(Some(true)),
-                EmptyAdditionalClaims {},
-            )
-            .set_nonce(Some(Nonce::new(expected_nonce.lock().await.clone())));
-            let token = CoreIdToken::new(
+            let oid = if subject == "other" {
+                "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+            } else {
+                "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+            };
+            let claims =
+                openidconnect::IdTokenClaims::<_, openidconnect::core::CoreGenderClaim>::new(
+                    IssuerUrl::new(token_issuer).unwrap(),
+                    vec![Audience::new(id.into())],
+                    now + chrono::Duration::minutes(5),
+                    now,
+                    StandardClaims::new(SubjectIdentifier::new(subject.into()))
+                        .set_email(Some(openidconnect::EndUserEmail::new(
+                            "signed@example.org".into(),
+                        )))
+                        .set_email_verified(Some(true)),
+                    DirectoryClaims { oid: oid.into() },
+                )
+                .set_nonce(Some(Nonce::new(expected_nonce.lock().await.clone())));
+            let token = openidconnect::IdToken::<
+                _,
+                _,
+                openidconnect::core::CoreJweContentEncryptionAlgorithm,
+                _,
+            >::new(
                 claims,
                 signing_key.as_ref(),
                 CoreJwsSigningAlgorithm::RsaSsaPkcs1V15Sha256,
@@ -325,7 +343,7 @@ async fn browser_login_binding(pool: PgPool) {
         microsoft
             .verify_app(token.clone(), "fresh".into())
             .await
-            .is_ok()
+            .is_err()
     );
     assert!(google.verify_app(token, "fresh".into()).await.is_err());
     let presented = sign(native_claims.set_authorized_party(google.ios_id.clone()));
@@ -504,6 +522,11 @@ async fn browser_login_binding(pool: PgPool) {
     let ms_url =
         reqwest::Url::parse(ms_login.headers()[header::LOCATION].to_str().unwrap()).unwrap();
     let ms_params: HashMap<_, _> = ms_url.query_pairs().collect();
+    assert!(
+        ms_params["scope"]
+            .split_whitespace()
+            .any(|scope| scope == "profile")
+    );
     *nonce.lock().await = ms_params["nonce"].to_string();
     let ms_cookie = ms_login.headers()[header::SET_COOKIE]
         .to_str()

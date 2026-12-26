@@ -10,12 +10,14 @@ can access only its own data and lists others share with it.
 Use the [provider checklist](../../docs/sign-in.md) for callbacks, credentials
 and native clients. Pass settings through the app service and recreate it.
 The server skips providers without credentials and rejects incomplete web
-credentials (`backend/src/oidc.rs:225-235`). Apple supports a mounted signing
+credentials (`backend/src/oidc.rs:242-253`). Apple supports a mounted signing
 key or static secrets (`backend/src/oidc.rs:157-185`).
 
 Keep the issuer and registration stable. The server identifies people by
-provider, issuer and subject (`backend/src/auth.rs:144-163`). Matching email
-addresses alone never combine accounts.
+provider, issuer and subject (`backend/src/auth.rs:144-163`). For Microsoft,
+YouDo stores the directory object ID as the subject across web and iOS
+(`backend/src/oidc/microsoft.rs:9-16`). Matching email addresses alone
+never combine accounts.
 
 ## Session checks
 

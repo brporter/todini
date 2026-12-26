@@ -7,7 +7,7 @@ import XCTest
 import Synchronization
 @testable import YouDo
 
-private final class CancelLogin: GoogleLogin, MicrosoftLogin {
+private final class ProviderLoginStub: GoogleLogin, MicrosoftLogin {
     var configuration: GIDConfiguration?
     func signIn(withPresenting: UIViewController, hint: String?, additionalScopes: [String]?, nonce: String?) async throws -> GIDSignInResult {
         XCTAssertEqual(nonce, "nonce")
@@ -15,9 +15,16 @@ private final class CancelLogin: GoogleLogin, MicrosoftLogin {
     }
 
     func acquireToken(with parameters: MSALInteractiveTokenParameters) async throws -> MSALResult {
-        XCTAssertEqual(parameters.extraQueryParameters?["nonce"], "nonce")
-        throw CancellationError()
+        XCTAssertEqual(parameters.scopes, ["api://api-id/YouDo.SignIn"])
+        XCTAssertNil(parameters.extraQueryParameters?["nonce"])
+        XCTAssertEqual(MSALGlobalConfig.brokerAvailability, .auto)
+        return MicrosoftResult()
     }
+}
+
+private final class MicrosoftResult: MSALResult, @unchecked Sendable {
+    override var accessToken: String { "api-access-token" }
+    override var idToken: String? { "identity-token" }
 }
 
 private final class AppleCredential: ASAuthorizationAppleIDCredential, @unchecked Sendable {
@@ -67,6 +74,10 @@ private final class AccountProtocol: URLProtocol, @unchecked Sendable {
         let mode = url.pathComponents[1]
         let response: (Int, String)
         switch url.lastPathComponent {
+        case "session" where mode == "msapi":
+            response = (200, #"{"providers":["microsoft"],"ios":[{"provider":"microsoft","client":"client","server":"api-id","issuer":"https://login.microsoftonline.com/common/v2.0"}]}"#)
+        case "login" where mode == "msapi":
+            response = (200, #"{"token":"new","account":{"id":"72","provider":"microsoft"}}"#)
         case "session" where mode == "empty":
             response = (200, #"{"providers":[]}"#)
         case "session":
@@ -285,6 +296,34 @@ final class AccountLifecycleTests: XCTestCase {
         }
     }
 
+    func testMicrosoftSession() async throws {
+        try await fixture("msapi") { model, origin in
+            await model.signOut()
+            await model.loadProviders()
+            var clients = SignInClients()
+            clients.microsoft = { _ in ProviderLoginStub() }
+            await model.signIn("microsoft", clients: clients) { _ in throw CancellationError() }
+
+            let saved = try XCTUnwrap(CredentialStore.load(origin: origin))
+            XCTAssertEqual(saved.account.provider, "microsoft")
+            XCTAssertEqual(saved.token, "new")
+            await model.signOut()
+        }
+    }
+
+    func testSignInDiagnostics() {
+        let failure = NSError(domain: MSALErrorDomain, code: -1, userInfo: [
+            MSALInternalErrorCodeKey: -42,
+            NSLocalizedDescriptionKey: "sensitive callback"
+        ])
+        XCTAssertEqual(SignInStep.provider.failure(failure), "provider: MSAL -1 (internal -42)")
+        let cancelled = NSError(domain: MSALErrorDomain, code: -2)
+        XCTAssertEqual(SignInStep.provider.failure(cancelled), "provider: MSAL -2")
+        let rejected = AccountError.status(HTTPStatus.unauthorized)
+        XCTAssertEqual(SignInStep.exchange.failure(rejected), "exchange: HTTP 401")
+        XCTAssertEqual(SignInStep.challenge.failure(URLError(.timedOut)), "challenge: error -1001")
+    }
+
     func testProviderRequests() async throws {
         AppClient.handle(URL(string: "msauth.com.getyoudo.ios://auth")!)
         AppClient.handle(URL(string: "example://callback")!)
@@ -295,16 +334,19 @@ final class AccountLifecycleTests: XCTestCase {
         var clients = SignInClients()
         let config = MSALPublicClientApplicationConfig(clientId: UUID().uuidString)
         _ = try clients.microsoft(config)
-        clients.microsoft = { _ in CancelLogin() }
-        clients.google = CancelLogin()
+        clients.microsoft = { _ in ProviderLoginStub() }
+        clients.google = ProviderLoginStub()
         for provider in ["google","microsoft"] {
-            let client = AppClient(provider: provider, client: UUID().uuidString, server: "web",
+            let client = AppClient(provider: provider, client: UUID().uuidString, server: "api-id",
                                    issuer: "https://login.microsoftonline.com/common/v2.0")
             XCTAssertEqual(client.installed, provider != "google")
             do {
-                _ = try await client.authenticate("nonce", apple: unused, clients: clients)
-                XCTFail("Expected cancellation")
-            } catch is CancellationError {}
+                let proof = try await client.authenticate("nonce", apple: unused, clients: clients)
+                XCTAssertEqual(provider, "microsoft")
+                XCTAssertEqual(proof, "api-access-token")
+            } catch is CancellationError {
+                XCTAssertEqual(provider, "google")
+            }
         }
         var tapped = false
         let button = render(AppleSignInButton { tapped = true })

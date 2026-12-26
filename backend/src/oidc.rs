@@ -1,4 +1,5 @@
 mod apple;
+mod microsoft;
 use crate::telemetry;
 use std::{
     env,
@@ -122,7 +123,6 @@ enum LoginAudience {
     Browser,
     AppleApp,
     GoogleApp,
-    MicrosoftApp,
 }
 
 pub struct Provider {
@@ -136,6 +136,7 @@ pub struct Provider {
     metadata: Mutex<Option<Metadata>>,
     apple_revocation_url: String,
     ios_id: Option<ClientId>,
+    api_id: Option<String>,
 }
 
 impl Provider {
@@ -198,12 +199,28 @@ impl Provider {
             {
                 return Err("Microsoft iOS must use the same registration as web");
             }
+            if name == "microsoft" {
+                provider.api_id = setting("API_CLIENT_ID");
+                if let Some(api) = &provider.api_id
+                    && (!valid_guid(api) || api.eq_ignore_ascii_case(provider.id.as_str()))
+                {
+                    return Err("Microsoft API requires a separate application ID");
+                }
+            }
         }
         Ok(configured)
     }
 
     pub(crate) fn ios_config(&self) -> Option<Value> {
-        self.ios_id.as_ref().map(|id| json!({"provider":self.name,"client":id.as_str(),"server":self.id.as_str(),"issuer":self.issuer}))
+        let client = self.ios_id.as_ref()?;
+        let server = if self.name == "microsoft" {
+            self.api_id.as_deref()?
+        } else {
+            self.id.as_str()
+        };
+        Some(
+            json!({"provider":self.name,"client":client.as_str(),"server":server,"issuer":self.issuer}),
+        )
     }
 
     #[cfg(test)]
@@ -238,7 +255,7 @@ impl Provider {
             "microsoft" => {
                 let tenant = tenant.unwrap_or_else(|| "common".into());
                 let flexible = matches!(tenant.as_str(), "common" | "consumers" | "organizations");
-                if !flexible && !valid_tenant(&tenant) {
+                if !flexible && !valid_guid(&tenant) {
                     return Err(
                         "Microsoft authority must be common, consumers, organizations or a tenant GUID",
                     );
@@ -266,6 +283,7 @@ impl Provider {
             http,
             metadata: Mutex::new(None),
             ios_id: None,
+            api_id: None,
             apple_revocation_url: "https://appleid.apple.com/auth/revoke".into(),
         }))
     }
@@ -364,6 +382,9 @@ impl Provider {
             Nonce::new_random,
         );
         request = request.add_scope(openidconnect::Scope::new("email".into()));
+        if self.name == "microsoft" {
+            request = request.add_scope(openidconnect::Scope::new("profile".into()));
+        }
         if purpose != Purpose::SignIn && self.name == "google" {
             request = request
                 .add_extra_param("prompt", "select_account")
@@ -455,11 +476,7 @@ impl Provider {
                 LoginAudience::GoogleApp,
                 None,
             ),
-            _ => (
-                proof.parse().map_err(|_| "invalid Microsoft token")?,
-                LoginAudience::MicrosoftApp,
-                None,
-            ),
+            _ => return self.verify_microsoft_access(&proof, keys),
         };
         self.validate_token(&token, metadata, keys, nonce, flow, revocation)
     }
@@ -512,7 +529,11 @@ impl Provider {
             issuer: claims.issuer().as_str().to_owned(),
             email: claims.email().map(|value| value.as_str().to_owned()),
             verified: claims.email_verified().unwrap_or_default(),
-            subject: claims.subject().as_str().to_owned(),
+            subject: if self.name == "microsoft" {
+                microsoft::object_id(&jwt_payload(&token.to_string())?)?
+            } else {
+                claims.subject().as_str().to_owned()
+            },
             revocation_token,
         })
     }
@@ -545,21 +566,24 @@ impl Provider {
     }
 }
 
-fn valid_tenant(value: &str) -> bool {
+fn valid_guid(value: &str) -> bool {
     Uuid::parse_str(value).is_ok_and(|id| id.hyphenated().to_string() == value)
 }
 
-fn microsoft_issuer(token: &str, authority: &str) -> OidcResult<String> {
-    // This claim selects verification inputs only. The OIDC verifier validates
-    // the signed token against the resulting exact issuer and trusted keys.
+fn jwt_payload(token: &str) -> OidcResult<Value> {
     let payload = token.split('.').nth(1).ok_or("missing JWT payload")?;
     let bytes = URL_SAFE_NO_PAD
         .decode(payload)
         .map_err(|_| "invalid JWT payload")?;
-    let claims: Value = serde_json::from_slice(&bytes).map_err(|_| "invalid JWT claims")?;
+    serde_json::from_slice(&bytes).map_err(|_| "invalid JWT claims")
+}
+
+fn microsoft_issuer(token: &str, authority: &str) -> OidcResult<String> {
+    // Only select verification inputs here. Both flows verify the exact signed issuer.
+    let claims = jwt_payload(token)?;
     let tenant = claims["tid"]
         .as_str()
-        .filter(|tid| valid_tenant(tid))
+        .filter(|tid| valid_guid(tid))
         .ok_or("invalid tenant ID")?;
     let consumer = tenant == "9188040d-6c67-4c5b-b112-36a304b66dad";
     if (authority.ends_with("/consumers/v2.0") && !consumer)

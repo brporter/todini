@@ -17,7 +17,7 @@ Keep secrets in `~/.config/youdo-local/local-auth.env` on the Mac and
 | Microsoft | `https://local.getyoudo.com/brporter/auth/microsoft/callback` | `https://getyoudo.com/auth/microsoft/callback` |
 
 YouDo builds each callback from the origin, optional developer path and
-provider name (`backend/src/main.rs:180-196`, `backend/src/oidc.rs:252-253`).
+provider name (`backend/src/main.rs:180-196`, `backend/src/oidc.rs:269-270`).
 For a different VM login, replace `brporter` throughout. Configure the proxy to
 strip that prefix before forwarding. Keep the prefix in every public return URL.
 Developers share one origin, including cookies and browser storage.
@@ -188,13 +188,43 @@ and `YOUDO_MICROSOFT_CLIENT_SECRET` to the secret value. Record its expiry.
 
 Match `YOUDO_MICROSOFT_TENANT` to the registration. Use `common` (default),
 `consumers` for personal accounts, `organizations` for work or school,
-or one directory GUID (`backend/src/oidc.rs:237-247`).
+or one directory GUID (`backend/src/oidc.rs:255-265`).
 
-Add the iOS platform to the existing Entra registration. Register
-`msauth.com.getyoudo.ios://auth` and set `YOUDO_MICROSOFT_IOS_CLIENT_ID`
-equal to `YOUDO_MICROSOFT_CLIENT_ID`. Test personal, work and school accounts.
-Leave the iOS ID unset to use browser sign-in. See [MSAL setup](https://learn.microsoft.com/en-us/entra/msal/objc/single-sign-on-macos-ios).
-The server rejects different Microsoft IDs (`backend/src/oidc.rs:191-201`).
+### Microsoft iOS access
+
+Use separate registrations for the client and the protected API. Repeat
+these steps for each environment. Configure the server before testing iOS.
+
+1. On the existing web registration, add the iOS platform and register
+   `msauth.com.getyoudo.ios://auth`. Set `YOUDO_MICROSOFT_IOS_CLIENT_ID`
+   equal to `YOUDO_MICROSOFT_CLIENT_ID`.
+2. Create a second registration for the API with the same supported account
+   types. Set `api.requestedAccessTokenVersion` to `2` in the manifest.
+   Set `YOUDO_MICROSOFT_API_CLIENT_ID` to this registration’s application ID
+   without the URI prefix. The API needs no redirect URI or client secret.
+3. On the API registration, [expose a delegated scope](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-configure-app-expose-web-apis)
+   with the default URI `api://<API application ID>` and scope name
+   `YouDo.SignIn`. Allow admins and users to consent. Describe the
+   permission as “Sign in to YouDo and access your workspace.”
+4. On the client registration, [add the delegated API permission](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-configure-app-access-web-apis)
+   for `YouDo.SignIn`. The organization’s consent policy applies.
+5. Restart the server. In `/api/session`, check that the Microsoft iOS
+   entry lists the client ID under `client` and the API ID under `server`.
+   Omitting either iOS or API ID selects website sign-in
+   (`backend/src/oidc.rs:192-224`).
+
+MSAL selects Authenticator or the system browser and requests
+`api://<API application ID>/YouDo.SignIn` (`ios/YouDo/ProviderSignIn.swift:95-103`).
+The server checks the signed v2 access token, tenant, lifetime, API,
+calling client and delegated permission (`backend/src/oidc/microsoft.rs:19-83`).
+Web and iOS use the tenant issuer and Microsoft object ID to identify
+the same account (`backend/src/oidc.rs:529-536`,
+`backend/src/oidc/microsoft.rs:9-16`).
+
+YouDo consumes each sign-in challenge once (`backend/src/auth/native.rs:238-246`).
+Microsoft can reuse a bearer token across challenges until it expires.
+Keep tokens private. For debugging, share only the `Sign-in failed at`
+line from Xcode (`ios/YouDo/WorkspaceModel.swift:121-124`).
 
 ## Cross-device tests
 

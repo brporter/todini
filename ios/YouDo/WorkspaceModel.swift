@@ -1,6 +1,7 @@
 import AuthenticationServices
 import CryptoKit
 import Network
+import OSLog
 import SwiftUI
 import UserNotifications
 
@@ -87,21 +88,28 @@ final class WorkspaceModel {
         options = try? await accountService?.options()
     }
 
-    func signIn(_ provider: String, apple: AppClient.AppleRequest? = nil) async {
+    func signIn(_ provider: String, clients: SignInClients = SignInClients(),
+                apple: AppClient.AppleRequest? = nil) async {
         guard let accountService, !accountBusy else { return }
         accountBusy = true
         accountIssue = nil
         defer { accountBusy = false }
+        var step = SignInStep.browser
         do {
             let candidate: NativeCredential
             if let apple, let client = options?.ios?.first(where: { $0.provider == provider && $0.installed }) {
+                step = .challenge
                 candidate = try await accountService.nativeLogin(provider) { nonce in
-                    try await client.authenticate(nonce, apple: apple)
+                    step = .provider
+                    let proof = try await client.authenticate(nonce, apple: apple, clients: clients)
+                    step = .exchange
+                    return proof
                 }
             } else {
                 candidate = try await accountService.signIn(provider: provider)
             }
             let available = options == nil ? nil : try? await accountService.methods(candidate)
+            step = .keychain
             try CredentialStore.save(candidate, origin: accountService.origin)
             clearAccount()
             methods = available
@@ -112,6 +120,8 @@ final class WorkspaceModel {
             open()
             refreshReminders()
         } catch {
+            let log = Logger(subsystem: "com.getyoudo.ios", category: "SignIn")
+            log.error("Sign-in failed at \(step.failure(error), privacy: .public)")
             accountIssue = "Couldn’t sign in. Try again."
         }
     }
