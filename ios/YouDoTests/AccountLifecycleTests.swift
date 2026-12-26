@@ -22,7 +22,7 @@ private final class CancelLogin: GoogleLogin, MicrosoftLogin {
 }
 
 private final class MicrosoftProfile: MSALTenantProfile {
-    override var claims: [String: Any]? { ["nonce": "previous", "aud": "client"] }
+    override var claims: [String: Any]? { ["nonce": "server-nonce", "aud": "client"] }
 }
 
 private final class MicrosoftResult: MSALResult, @unchecked Sendable {
@@ -36,14 +36,15 @@ private final class MicrosoftResult: MSALResult, @unchecked Sendable {
     }
 }
 
-private final class MicrosoftRetry: MicrosoftLogin {
-    var routes: [MSALBrokeredAvailability] = []
-    var challenges: [String] = []
+private final class MicrosoftBrowser: MicrosoftLogin {
+    let profile: MSALTenantProfile
+
+    init(profile: MSALTenantProfile) { self.profile = profile }
 
     func acquireToken(with parameters: MSALInteractiveTokenParameters) async throws -> MSALResult {
-        routes.append(MSALGlobalConfig.brokerAvailability)
-        challenges.append(try XCTUnwrap(parameters.extraQueryParameters?["nonce"]))
-        return MicrosoftResult(profile: routes.count == 1 ? MicrosoftProfile() : MSALTenantProfile())
+        XCTAssertEqual(MSALGlobalConfig.brokerAvailability, .none)
+        XCTAssertEqual(parameters.extraQueryParameters?["nonce"], "server-nonce")
+        return MicrosoftResult(profile: profile)
     }
 }
 
@@ -52,7 +53,6 @@ private final class AppleCredential: ASAuthorizationAppleIDCredential, @unchecke
 }
 
 private final class AccountProtocol: URLProtocol, @unchecked Sendable {
-    private static let rejected = Mutex<Set<String>>([])
     private struct Upload {
         var staged: String
         var committed = "[]"
@@ -95,13 +95,11 @@ private final class AccountProtocol: URLProtocol, @unchecked Sendable {
         let mode = url.pathComponents[1]
         let response: (Int, String)
         switch url.lastPathComponent {
-        case "session" where mode == "retry":
+        case "session" where mode == "msbrowser" || mode == "msrejected":
             response = (200, #"{"providers":["microsoft"],"ios":[{"provider":"microsoft","client":"client","server":"client","issuer":"https://login.microsoftonline.com/common/v2.0"}]}"#)
-        case "challenge" where mode == "retry":
-            response = (200, #"{"nonce":"\#(UUID().uuidString)"}"#)
-        case "login" where mode == "retry":
-            let first = Self.rejected.withLock { $0.insert(url.host!).inserted }
-            response = first ? (HTTPStatus.unauthorized, "") : (200, #"{"token":"new","account":{"id":"72","provider":"microsoft"}}"#)
+        case "login" where mode == "msrejected": response = (HTTPStatus.unauthorized, "")
+        case "login" where mode == "msbrowser":
+            response = (200, #"{"token":"new","account":{"id":"72","provider":"microsoft"}}"#)
         case "session" where mode == "empty":
             response = (200, #"{"providers":[]}"#)
         case "session":
@@ -320,28 +318,30 @@ final class AccountLifecycleTests: XCTestCase {
         }
     }
 
-    func testMicrosoftExchangeRetry() async throws {
-        try await fixture("retry") { model, origin in
-            await model.signOut()
-            await model.loadProviders()
-            let microsoft = MicrosoftRetry()
-            var clients = SignInClients()
-            clients.microsoft = { _ in microsoft }
-            let unused: AppClient.AppleRequest = { _ in throw CancellationError() }
-            let original = MSALGlobalConfig.brokerAvailability
+    func testMicrosoftBrowser() async throws {
+        for mode in ["msbrowser", "msrejected"] {
+            try await fixture(mode) { model, origin in
+                await model.signOut()
+                await model.loadProviders()
+                let original = MSALGlobalConfig.brokerAvailability
+                let profile = mode == "msbrowser" ? MicrosoftProfile() : MSALTenantProfile()
+                var clients = SignInClients()
+                clients.microsoft = { _ in MicrosoftBrowser(profile: profile) }
 
-            await model.signIn("microsoft", clients: clients, apple: unused)
-            XCTAssertFalse(model.signedIn)
-            XCTAssertNil(try CredentialStore.load(origin: origin))
-            XCTAssertTrue(model.accountIssue?.contains("browser") == true)
+                await model.signIn("microsoft", clients: clients) { _ in throw CancellationError() }
+                XCTAssertEqual(MSALGlobalConfig.brokerAvailability, original)
+                let saved = try CredentialStore.load(origin: origin)
+                if mode == "msrejected" {
+                    XCTAssertFalse(model.signedIn)
+                    XCTAssertNil(saved)
+                    XCTAssertEqual(model.accountIssue, "Couldn’t sign in. Try again.")
+                    return
+                }
 
-            await model.signIn("microsoft", clients: clients, apple: unused)
-            XCTAssertEqual(microsoft.routes, [original, .none])
-            XCTAssertEqual(Set(microsoft.challenges).count, 2)
-            XCTAssertEqual(MSALGlobalConfig.brokerAvailability, original)
-            XCTAssertTrue(model.signedIn)
-            XCTAssertEqual(try CredentialStore.load(origin: origin)?.account.provider, "microsoft")
-            await model.signOut()
+                XCTAssertTrue(model.signedIn)
+                XCTAssertEqual(saved?.account.provider, "microsoft")
+                await model.signOut()
+            }
         }
     }
 

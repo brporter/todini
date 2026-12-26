@@ -48,8 +48,6 @@ struct ProviderOptions: Decodable {
     static let labels = ["apple": "Apple", "google": "Google", "microsoft": "Microsoft"]
 }
 
-enum MicrosoftRoute: String { case automatic, browser }
-
 struct AppClient: Decodable {
     let provider: String
     let client: String
@@ -78,8 +76,7 @@ struct AppClient: Decodable {
     // The SDKs own presentation. Only a short-lived proof goes to YouDo.
     @MainActor
     func authenticate(_ nonce: String, apple: AppleRequest,
-                      clients: SignInClients = SignInClients(),
-                      microsoftRoute: MicrosoftRoute = .automatic) async throws -> String {
+                      clients: SignInClients = SignInClients()) async throws -> String {
         if provider == "apple" {
             let request = ASAuthorizationAppleIDProvider().createRequest()
             request.requestedScopes = [.email]
@@ -100,15 +97,14 @@ struct AppClient: Decodable {
         let authority = try MSALAADAuthority(url: url.deletingLastPathComponent())
         let config = MSALPublicClientApplicationConfig(clientId: client, redirectUri: "msauth.com.getyoudo.ios://auth", authority: authority)
 
-        // MSAL exposes broker selection globally. Limit the override to this attempt.
+        // Authenticator can omit the one-time nonce YouDo requires. Use MSAL’s browser.
         let previous = MSALGlobalConfig.brokerAvailability
-        if microsoftRoute == .browser { MSALGlobalConfig.brokerAvailability = .none }
+        MSALGlobalConfig.brokerAvailability = .none
         defer { MSALGlobalConfig.brokerAvailability = previous }
 
         let app = try clients.microsoft(config)
         let web = MSALWebviewParameters(authPresentationViewController: presenter)
         let parameters = MSALInteractiveTokenParameters(scopes: ["email"], webviewParameters: web)
-        // Authenticator can reuse a token with an earlier nonce after account selection.
         parameters.promptType = .login
         parameters.extraQueryParameters = ["nonce": nonce]
         let result = try await app.acquireToken(with: parameters)
@@ -120,7 +116,7 @@ struct AppClient: Decodable {
         let challenge = Self.compare(claims?["nonce"], with: nonce)
         let audience = Self.compare(claims?["aud"], with: server)
         let log = Logger(subsystem: "com.getyoudo.ios", category: "SignIn")
-        log.notice("Microsoft sign-in: \(microsoftRoute.rawValue, privacy: .public), nonce \(challenge, privacy: .public), audience \(audience, privacy: .public)")
+        log.notice("Microsoft sign-in: browser, nonce \(challenge, privacy: .public), audience \(audience, privacy: .public)")
         #endif
         return proof
     }
