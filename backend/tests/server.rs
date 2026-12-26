@@ -746,6 +746,29 @@ async fn stop_child(child: &mut tokio::process::Child, signal: &str) {
 
 #[tokio::test]
 async fn invalid_ios_credentials() {
+    let client = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    let mut microsoft = server();
+    microsoft
+        .env("YOUDO_MICROSOFT_CLIENT_ID", client)
+        .env("YOUDO_MICROSOFT_CLIENT_SECRET", "secret")
+        .env("YOUDO_MICROSOFT_IOS_CLIENT_ID", client);
+    let configured = microsoft
+        .env(
+            "YOUDO_MICROSOFT_API_CLIENT_ID",
+            "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        )
+        .output()
+        .await
+        .unwrap();
+    assert!(String::from_utf8_lossy(&configured.stderr).contains("NotPresent"));
+
+    let output = microsoft
+        .env("YOUDO_MICROSOFT_API_CLIENT_ID", client)
+        .output()
+        .await
+        .unwrap();
+    assert!(String::from_utf8_lossy(&output.stderr).contains("separate application ID"));
+
     for (provider, expected) in [
         ("APPLE", "Apple iOS requires"),
         ("MICROSOFT", "Microsoft iOS must"),

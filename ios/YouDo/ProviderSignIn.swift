@@ -17,6 +17,23 @@ protocol MicrosoftLogin {
 extension GIDSignIn: GoogleLogin {}
 extension MSALPublicClientApplication: MicrosoftLogin {}
 
+enum SignInStep: String {
+    case browser, challenge, provider, exchange, keychain
+
+    // SDK messages and callback URLs can contain account details or tokens.
+    func failure(_ error: Error) -> String {
+        if case AccountError.status(let status) = error {
+            return "\(rawValue): HTTP \(status)"
+        }
+
+        let cause = error as NSError
+        guard cause.domain == MSALErrorDomain else { return "\(rawValue): error \(cause.code)" }
+        let code = "\(rawValue): MSAL \(cause.code)"
+        guard let detail = cause.userInfo[MSALInternalErrorCodeKey] as? Int else { return code }
+        return "\(code) (internal \(detail))"
+    }
+}
+
 @MainActor
 struct SignInClients {
     var google: GoogleLogin = GIDSignIn.sharedInstance
@@ -80,9 +97,10 @@ struct AppClient: Decodable {
         let config = MSALPublicClientApplicationConfig(clientId: client, redirectUri: "msauth.com.getyoudo.ios://auth", authority: authority)
         let app = try clients.microsoft(config)
         let web = MSALWebviewParameters(authPresentationViewController: presenter)
-        let parameters = MSALInteractiveTokenParameters(scopes: ["email"], webviewParameters: web)
-        parameters.extraQueryParameters = ["nonce": nonce]
-        return try await Self.token(app.acquireToken(with: parameters).idToken)
+        // Ask for delegated access to YouDo and let MSAL choose Authenticator or the browser.
+        let scope = "api://" + server + "/YouDo.SignIn"
+        let parameters = MSALInteractiveTokenParameters(scopes: [scope], webviewParameters: web)
+        return try await Self.token(app.acquireToken(with: parameters).accessToken)
     }
 
     static func proof(_ data: Data?) throws -> String {
