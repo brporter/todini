@@ -81,6 +81,8 @@ struct AppClient: Decodable {
         let app = try clients.microsoft(config)
         let web = MSALWebviewParameters(authPresentationViewController: presenter)
         let parameters = MSALInteractiveTokenParameters(scopes: ["email"], webviewParameters: web)
+        // Authenticator can reuse a token with an earlier nonce after account selection.
+        parameters.promptType = .login
         parameters.extraQueryParameters = ["nonce": nonce]
         return try await Self.token(app.acquireToken(with: parameters).idToken)
     }

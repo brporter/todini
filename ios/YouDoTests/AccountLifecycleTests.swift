@@ -15,6 +15,7 @@ private final class CancelLogin: GoogleLogin, MicrosoftLogin {
     }
 
     func acquireToken(with parameters: MSALInteractiveTokenParameters) async throws -> MSALResult {
+        XCTAssertEqual(parameters.promptType, .login)
         XCTAssertEqual(parameters.extraQueryParameters?["nonce"], "nonce")
         throw CancellationError()
     }
