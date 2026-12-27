@@ -118,38 +118,43 @@ struct AppClient: Decodable {
 struct ProviderButton: View {
     static let height: CGFloat = 44
     static let radius: CGFloat = 8
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.displayScale) private var displayScale
     let label: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            // Reserve equal space on both sides so the title stays centered.
-            Text("Sign in with " + label)
-                .font(.body.weight(.medium))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 44)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity, minHeight: Self.height)
-                .overlay(alignment: .leading) {
-                    Image(label).resizable().scaledToFit()
-                        .frame(width: 20, height: 20)
-                        .padding(.leading, 12)
-                        .accessibilityHidden(true)
+            HStack(spacing: 6) {
+                Image(label).resizable().scaledToFit()
+                    .frame(width: 14, height: 14)
+                    .accessibilityHidden(true)
+
+                // Match the native Apple button at its fixed 44-point height.
+                Text("Sign in with " + label)
+                    .font(.system(size: 17, weight: .medium))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(.black)
+            .frame(maxWidth: .infinity)
+            .frame(height: Self.height)
+            .background(.white, in: RoundedRectangle(cornerRadius: Self.radius))
+            .overlay {
+                if colorScheme == .light {
+                    RoundedRectangle(cornerRadius: Self.radius).strokeBorder(.black, lineWidth: 2 / displayScale)
                 }
-                .foregroundStyle(Color(white: 0.2))
-                .background(.white, in: RoundedRectangle(cornerRadius: Self.radius))
-                .overlay(RoundedRectangle(cornerRadius: Self.radius).strokeBorder(.gray, lineWidth: 1))
+            }
         }
         .buttonStyle(.plain)
     }
 }
 
 struct AppleSignInButton: UIViewRepresentable {
+    let style: ASAuthorizationAppleIDButton.Style
     let action: () -> Void
 
     func makeUIView(context: Context) -> ASAuthorizationAppleIDButton {
-        let button = ASAuthorizationAppleIDButton(type: .signIn, style: .whiteOutline)
+        let button = ASAuthorizationAppleIDButton(type: .signIn, style: style)
         button.cornerRadius = ProviderButton.radius
         button.addAction(UIAction { _ in action() }, for: .touchUpInside)
         return button

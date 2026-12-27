@@ -44,10 +44,12 @@ node scripts/verify-ios.mjs
 ```
 
 The script tests HEAD in a detached worktree and checks that it stayed clean
-(`scripts/verify-ios.mjs:22-52`). The suite checks unsigned Debug and Release
-iPhone builds for MSAL and its runtime search path
-(`scripts/test-ios.sh:25-31`, `scripts/check-ios-frameworks.sh:4-15`).
-It requires 100% executable line coverage before UI tests (`scripts/test-ios.sh:33-44`,
+(`scripts/verify-ios.mjs:22-52`). The suite uses separate Derived Data so
+Xcode never needs to clean up temporary verification products during a
+normal build. It checks unsigned Debug and Release iPhone builds for MSAL
+and its runtime search path
+(`scripts/test-ios.sh:23-35`, `scripts/check-ios-frameworks.sh:4-15`).
+It requires 100% executable line coverage before UI tests (`scripts/test-ios.sh:37-48`,
 `scripts/check-ios-coverage.py:6-29`). The reporter reads both Xcode result
 bundles and rejects empty or incomplete runs (`scripts/verify-ios.mjs:11-19`).
 

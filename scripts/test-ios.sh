@@ -22,16 +22,20 @@ print(next(d["udid"] for runtime in sorted(devices, reverse=True)
            if ".iOS-" in runtime for d in devices[runtime] if d["name"].startswith("iPhone")))')}
 directory=${YOUDO_IOS_RESULTS:-$(mktemp -d)}
 
+# Keep verification products and build records out of Xcode's regular builds.
+derived="$directory/DerivedData"
+products="$derived/Build/Products"
+
 # Check device packaging without requiring a connected phone or signing identity.
 for configuration in Debug Release; do
     xcodebuild build -project ios/YouDo.xcodeproj -scheme YouDo \
       -destination 'generic/platform=iOS' -configuration "$configuration" \
-      CODE_SIGNING_ALLOWED=NO SYMROOT="$directory/products"
-    bash scripts/check-ios-frameworks.sh "$directory/products/$configuration-iphoneos/YouDo.app"
+      -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO
+    bash scripts/check-ios-frameworks.sh "$products/$configuration-iphoneos/YouDo.app"
 done
 
 results="$directory/YouDo.xcresult"
-xcodebuild test -project ios/YouDo.xcodeproj -scheme YouDo \
+xcodebuild test -project ios/YouDo.xcodeproj -scheme YouDo -derivedDataPath "$derived" \
   -destination "platform=iOS Simulator,id=$device" -only-testing:YouDoTests \
   -enableCodeCoverage YES -parallel-testing-enabled NO -resultBundlePath "$results"
 archive="$(dirname "$results")/lines.json"
@@ -39,6 +43,6 @@ xcrun xccov view --archive --json "$results" > "$archive"
 xcrun xccov view --report --json "$results" | python3 scripts/check-ios-coverage.py "$archive"
 
 # Launch the app separately to keep UI automation out of unit coverage.
-xcodebuild test -project ios/YouDo.xcodeproj -scheme YouDo \
+xcodebuild test -project ios/YouDo.xcodeproj -scheme YouDo -derivedDataPath "$derived" \
   -destination "platform=iOS Simulator,id=$device" -only-testing:YouDoUITests \
   -parallel-testing-enabled NO -resultBundlePath "$directory/YouDoUI.xcresult"

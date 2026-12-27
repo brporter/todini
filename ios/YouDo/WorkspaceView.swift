@@ -78,12 +78,18 @@ struct SignInButton: View {
 
     func chooser() -> some View {
         NavigationStack {
-            VStack(spacing: 16) {
-                SignInOptions(model: model)
-                    .disabled(model.accountBusy)
-                if let issue = model.accountIssue { Text(issue).foregroundStyle(.secondary) }
+            ScrollView {
+                VStack(spacing: 16) {
+                    SignInOptions(model: model)
+                        .disabled(model.accountBusy)
+                    if let issue = model.accountIssue { Text(issue).foregroundStyle(.secondary) }
+                }
+                .padding()
+                .frame(maxWidth: .infinity)
             }
-            .padding()
+            // Keep Apple in view when a long error exceeds the sheet height.
+            .defaultScrollAnchor(.center, for: .alignment)
+            .scrollBounceBehavior(.basedOnSize)
             .navigationTitle("Sign in")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -96,6 +102,7 @@ struct SignInButton: View {
 
 struct SignInOptions: View {
     let model: WorkspaceModel
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.authorizationController) private var authorizationController
 
     func signIn(_ provider: String) -> () -> Void {
@@ -108,10 +115,17 @@ struct SignInOptions: View {
         } else if let options = model.options {
             if options.providers.isEmpty { Text("No sign-in methods are available.") }
             VStack(spacing: 12) {
+                if options.providers.contains("apple") {
+                    // UIKit sets the style at creation, so rebuild when appearance changes.
+                    AppleSignInButton(style: colorScheme == .dark ? .white : .whiteOutline,
+                                      action: signIn("apple"))
+                        .id(colorScheme)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: ProviderButton.height)
+                }
+
                 ForEach(options.providers, id: \.self) { name in
-                    if name == "apple" {
-                        AppleSignInButton(action: signIn(name)).frame(height: ProviderButton.height)
-                    } else if let label = ProviderOptions.labels[name] {
+                    if name != "apple", let label = ProviderOptions.labels[name] {
                         ProviderButton(label: label, action: signIn(name))
                     }
                 }
