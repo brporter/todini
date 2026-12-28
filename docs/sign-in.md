@@ -5,18 +5,18 @@
 Configure each provider separately, then verify that the same identity
 opens the same workspace on the web and iOS. Start with development
 registrations and disposable accounts.
-Keep secrets in `~/.config/youdo-local/local-auth.env` on the Mac and
-`/opt/youdo/.env` on the production VM. Never put secrets in Xcode or Git.
+Keep secrets in `~/.config/todini-local/local-auth.env` on the Mac and
+`/opt/todini/.env` on the production VM. Never put secrets in Xcode or Git.
 
 ## Web callbacks
 
 | Provider | Development | Production |
 | --- | --- | --- |
-| Apple | `https://local.getyoudo.com/brporter/auth/apple/callback` | `https://getyoudo.com/auth/apple/callback` |
-| Google | `https://local.getyoudo.com/brporter/auth/google/callback` | `https://getyoudo.com/auth/google/callback` |
-| Microsoft | `https://local.getyoudo.com/brporter/auth/microsoft/callback` | `https://getyoudo.com/auth/microsoft/callback` |
+| Apple | `https://local.todini.app/brporter/auth/apple/callback` | `https://todini.app/auth/apple/callback` |
+| Google | `https://local.todini.app/brporter/auth/google/callback` | `https://todini.app/auth/google/callback` |
+| Microsoft | `https://local.todini.app/brporter/auth/microsoft/callback` | `https://todini.app/auth/microsoft/callback` |
 
-YouDo builds each callback from the origin, optional developer path and
+Todini builds each callback from the origin, optional developer path and
 provider name (`backend/src/main.rs:180-196`, `backend/src/oidc.rs:269-270`).
 For a different VM login, replace `brporter` throughout. Configure the proxy to
 strip that prefix before forwarding. Keep the prefix in every public return URL.
@@ -27,16 +27,16 @@ Use only trusted tunnels and test data. Use separate hosts for isolation.
 
 ### App and website IDs
 
-YouDo uses one primary App ID for Sign in with Apple. Native iOS uses the
+Todini uses one primary App ID for Sign in with Apple. Native iOS uses the
 existing Xcode bundle ID as its client ID. Each website uses a Services ID
 as its client ID. Associate each Services ID directly with the primary App ID.
 
 ```text
-com.getyoudo.ios                  Primary App ID (iOS)
-├── com.getyoudo.web              Production Services ID
-│   └── getyoudo.com
-└── com.getyoudo.web.dev          Development Services ID
-    └── local.getyoudo.com
+app.todini.ios                  Primary App ID (iOS)
+├── app.todini.web              Production Services ID
+│   └── todini.app
+└── app.todini.web.dev          Development Services ID
+    └── local.todini.app
 ```
 
 The Services IDs above are suggestions. Keep existing registrations. Separate
@@ -44,7 +44,7 @@ IDs keep development callbacks out of the production registration. Apple also
 allows one Services ID to cover both hosts. In that case, register both domains
 and both return URLs under that ID and use it in both environments.
 
-Grouping lets the same Apple Account open the same YouDo workspace on web
+Grouping lets the same Apple Account open the same Todini workspace on web
 and iOS within one environment, even with Hide My Email. Development and
 production have separate databases. Connecting Google or Microsoft still
 requires proof of both sign-ins.
@@ -52,9 +52,9 @@ requires proof of both sign-ins.
 ### Register the primary App ID
 
 1. Open [Apple Developer → Certificates, Identifiers & Profiles → Identifiers](https://developer.apple.com/account/resources/identifiers/list)
-   under the team that signs YouDo. Select **App IDs** and find `com.getyoudo.ios`.
-2. If missing, choose **+ → App IDs → App → Continue**. Enter `YouDo` as the
-   description, select **Explicit** and enter `com.getyoudo.ios` as the bundle ID.
+   under the team that signs Todini. Select **App IDs** and find `app.todini.ios`.
+2. If missing, choose **+ → App IDs → App → Continue**. Enter `Todini` as the
+   description, select **Explicit** and enter `app.todini.ios` as the bundle ID.
 3. Enable **Sign in with Apple** and **Associated Domains**. For a new ID,
    choose **Continue → Register**, then reopen it. Under **Sign in with Apple**,
    choose **Edit → Enable as a primary App ID** and save.
@@ -66,11 +66,11 @@ Follow [Apple’s web registration steps](https://developer.apple.com/help/accou
 for each Services ID.
 
 1. In **Identifiers**, choose **+ → Services IDs → Continue**. Enter a
-   description such as `YouDo Web` and the unique identifier from the diagram.
+   description such as `Todini Web` and the unique identifier from the diagram.
    Choose **Continue → Register**. Skip creation if the ID already exists.
 2. Filter **Identifiers** by **Services IDs**, open the registration, select
    **Sign in with Apple**, then choose **Configure**.
-3. Select `com.getyoudo.ios` as the **Primary App ID**. Under **Website URLs**, enter
+3. Select `app.todini.ios` as the **Primary App ID**. Under **Website URLs**, enter
    the hostname alone in the domain field. For the return URL, paste the
    matching URL from [Web callbacks](#web-callbacks), including the developer
    path for the tunnel. For a shared Services ID, separate entries with commas.
@@ -83,18 +83,18 @@ for each Services ID.
    and choose **Configure**. Select the primary App ID, save and register.
    One key for this group can sign the client secrets for iOS and each website.
    Store the downloaded `.p8` outside the checkout. Record the key ID and team ID.
-2. Set `YOUDO_APPLE_TEAM_ID`, `YOUDO_APPLE_KEY_ID`, `YOUDO_APPLE_CLIENT_ID`
-   (environment Services ID) and `YOUDO_APPLE_IOS_CLIENT_ID=com.getyoudo.ios`
+2. Set `TODINI_APPLE_TEAM_ID`, `TODINI_APPLE_KEY_ID`, `TODINI_APPLE_CLIENT_ID`
+   (environment Services ID) and `TODINI_APPLE_IOS_CLIENT_ID=app.todini.ios`
    in the server environment file. Use separate keys per environment.
 3. Mount the key read-only. The Compose overrides set
-   `YOUDO_APPLE_PRIVATE_KEY_PATH=/run/secrets/apple-signin.p8`.
+   `TODINI_APPLE_PRIVATE_KEY_PATH=/run/secrets/apple-signin.p8`.
 
-   - For the tunnel, save the key as `~/.config/youdo-local/apple-signin.p8`.
+   - For the tunnel, save the key as `~/.config/todini-local/apple-signin.p8`.
      Restrict access to the developer. Add `.devcontainer/compose.apple.yaml`
      to the [tunnel configuration](../TESTING.md#https-tunnel) via `COMPOSE_FILE`.
-   - On the VM, install the key at `/opt/youdo/secrets/apple-signin.p8`
+   - On the VM, install the key at `/opt/todini/secrets/apple-signin.p8`
      with owner `10001:10001` and mode `0400`. Copy
-     [compose.apple.yaml](../deploy/vm/compose.apple.yaml) to `/opt/youdo`.
+     [compose.apple.yaml](../deploy/vm/compose.apple.yaml) to `/opt/todini`.
      Include `-f compose.yaml -f compose.apple.yaml` on each Compose command
      using the actual base filename.
 
@@ -111,12 +111,12 @@ and the override, restore valid static credentials and recreate the service.
 Keep existing static credentials until production verification.
 
 1. For static-only deployments, run the helper once per environment. Replace `SERVICES_ID` with the
-   matching web identifier, such as `com.getyoudo.web.dev` for the tunnel.
+   matching web identifier, such as `app.todini.web.dev` for the tunnel.
    The helper signs a separate token for each client ID
    (`scripts/apple-secrets.mjs:18-39`).
 
    ```sh
-   mkdir -p -m 700 ~/.config/youdo-local
+   mkdir -p -m 700 ~/.config/todini-local
    node scripts/apple-secrets.mjs TEAM_ID KEY_ID SERVICES_ID /private/path/AuthKey.p8
    ```
 
@@ -127,28 +127,28 @@ Keep existing static credentials until production verification.
 
    | Variable | Value |
    | --- | --- |
-   | `YOUDO_APPLE_CLIENT_ID` | Web Services ID |
-   | `YOUDO_APPLE_CLIENT_SECRET` | Signed token for the Services ID |
-   | `YOUDO_APPLE_IOS_CLIENT_ID` | `com.getyoudo.ios` |
-   | `YOUDO_APPLE_IOS_CLIENT_SECRET` | Signed token for the bundle ID |
+   | `TODINI_APPLE_CLIENT_ID` | Web Services ID |
+   | `TODINI_APPLE_CLIENT_SECRET` | Signed token for the Services ID |
+   | `TODINI_APPLE_IOS_CLIENT_ID` | `app.todini.ios` |
+   | `TODINI_APPLE_IOS_CLIENT_SECRET` | Signed token for the bundle ID |
 
 ### Verify and rotate keys
 
 1. Check `/api/session` under the site's base path. Look for `apple` in
    `providers`, then open **Sign in → Sign in with Apple** in a private
-   browser. Confirm the callback returns to YouDo and a task survives logout
+   browser. Confirm the callback returns to Todini and a task survives logout
    and sign-in. Follow [Cross-device tests](#cross-device-tests).
 
-2. For iOS HTTPS callbacks, set `YOUDO_IOS_APP_ID` to the signed application identifier on
+2. For iOS HTTPS callbacks, set `TODINI_IOS_APP_ID` to the signed application identifier on
    the server that owns the host association file. Check the
-   [shared host](https://local.getyoudo.com/.well-known/apple-app-site-association)
-   for the signed identifier at the host root. YouDo can serve this file
-   (`backend/src/main.rs:150-158,240-242`). Debug uses `local.getyoudo.com`
-   and Release uses `getyoudo.com` (`ios/YouDo/Debug.entitlements:12-14`,
-   `ios/YouDo/Release.entitlements:12-14`).
+   [shared host](https://local.todini.app/.well-known/apple-app-site-association)
+   for the signed identifier at the host root. Todini can serve this file
+   (`backend/src/main.rs:150-158,240-242`). Debug uses `local.todini.app`
+   and Release uses `todini.app` (`ios/Todini/Debug.entitlements:12-14`,
+   `ios/Todini/Release.entitlements:12-14`).
 3. Sign in through the tunnel on web and iOS. Repeat after five minutes
    without restarting the backend. Delete a disposable account and check
-   whether YouDo revoked Apple access. Repeat in production before removing both
+   whether Todini revoked Apple access. Repeat in production before removing both
    static secret variables.
 4. To replace a key, register a new key, replace the mounted file and key ID,
    then force-recreate the service. Verify both clients before revoking the
@@ -157,12 +157,12 @@ Keep existing static credentials until production verification.
 ## Google
 
 1. In [Google Auth Platform](https://console.cloud.google.com/auth/overview), choose a project. Configure Branding, Audience and Data Access. Add
-   test users for external testing. YouDo uses identity and email only.
+   test users for external testing. Todini uses identity and email only.
 2. Create a **Web application** OAuth client. Register the development
-   Google URL from [Web callbacks](#web-callbacks). Copy the ID to `YOUDO_GOOGLE_CLIENT_ID`
-   and the secret to `YOUDO_GOOGLE_CLIENT_SECRET`.
-3. In the same project, create an **iOS** client for `com.getyoudo.ios`.
-   Set `YOUDO_GOOGLE_IOS_CLIENT_ID` to the iOS client ID. The web client ID
+   Google URL from [Web callbacks](#web-callbacks). Copy the ID to `TODINI_GOOGLE_CLIENT_ID`
+   and the secret to `TODINI_GOOGLE_CLIENT_SECRET`.
+3. In the same project, create an **iOS** client for `app.todini.ios`.
+   Set `TODINI_GOOGLE_IOS_CLIENT_ID` to the iOS client ID. The web client ID
    is also the server audience for [native Google sign-in](https://developers.google.com/identity/sign-in/ios/backend-auth).
 4. Copy the [reversed iOS client ID](https://developers.google.com/identity/sign-in/ios/start-integrating)
    into the ignored file `ios/SignIn.local.xcconfig`. For example, the iOS ID
@@ -174,7 +174,7 @@ Keep existing static credentials until production verification.
 
    Rebuild the app. Supply the production value as an Xcode build setting
    when archiving. The app checks the scheme before using Google
-   (`ios/SignIn.xcconfig:1-3`, `ios/YouDo/ProviderSignIn.swift:48-54`).
+   (`ios/SignIn.xcconfig:1-3`, `ios/Todini/ProviderSignIn.swift:48-54`).
 5. Before production, register the production URI, complete any verification
    Google requires and publish the consent configuration.
 
@@ -183,10 +183,10 @@ Keep existing static credentials until production verification.
 Create a [Microsoft Entra registration](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app)
 with a **Web** redirect from [Web callbacks](#web-callbacks). For work,
 school and personal accounts choose the multi-tenant option that includes
-personal accounts. Set `YOUDO_MICROSOFT_CLIENT_ID` to the application ID
-and `YOUDO_MICROSOFT_CLIENT_SECRET` to the secret value. Record its expiry.
+personal accounts. Set `TODINI_MICROSOFT_CLIENT_ID` to the application ID
+and `TODINI_MICROSOFT_CLIENT_SECRET` to the secret value. Record its expiry.
 
-Match `YOUDO_MICROSOFT_TENANT` to the registration. Use `common` (default),
+Match `TODINI_MICROSOFT_TENANT` to the registration. Use `common` (default),
 `consumers` for personal accounts, `organizations` for work or school,
 or one directory GUID (`backend/src/oidc.rs:255-265`).
 
@@ -196,46 +196,46 @@ Use separate registrations for the client and the protected API. Repeat
 these steps for each environment. Configure the server before testing iOS.
 
 1. On the existing web registration, add the iOS platform and register
-   `msauth.com.getyoudo.ios://auth`. Set `YOUDO_MICROSOFT_IOS_CLIENT_ID`
-   equal to `YOUDO_MICROSOFT_CLIENT_ID`.
+   `msauth.app.todini.ios://auth`. Set `TODINI_MICROSOFT_IOS_CLIENT_ID`
+   equal to `TODINI_MICROSOFT_CLIENT_ID`.
 2. Create a second registration for the API with the same supported account
    types. Set `api.requestedAccessTokenVersion` to `2` in the manifest.
-   Set `YOUDO_MICROSOFT_API_CLIENT_ID` to this registration’s application ID
+   Set `TODINI_MICROSOFT_API_CLIENT_ID` to this registration’s application ID
    without the URI prefix. The API needs no redirect URI or client secret.
 3. On the API registration, [expose a delegated scope](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-configure-app-expose-web-apis)
    with the default URI `api://<API application ID>` and scope name
-   `YouDo.SignIn`. Allow admins and users to consent. Describe the
-   permission as “Sign in to YouDo and access your workspace.”
+   `Todini.SignIn`. Allow admins and users to consent. Describe the
+   permission as “Sign in to Todini and access your workspace.”
 4. On the client registration, [add the delegated API permission](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-configure-app-access-web-apis)
-   for `YouDo.SignIn`. The organization’s consent policy applies.
+   for `Todini.SignIn`. The organization’s consent policy applies.
 5. Restart the server. In `/api/session`, check that the Microsoft iOS
    entry lists the client ID under `client` and the API ID under `server`.
    Omitting either iOS or API ID selects website sign-in
    (`backend/src/oidc.rs:192-224`).
 
 MSAL selects Authenticator or the system browser and requests
-`api://<API application ID>/YouDo.SignIn` (`ios/YouDo/ProviderSignIn.swift:95-103`).
+`api://<API application ID>/Todini.SignIn` (`ios/Todini/ProviderSignIn.swift:95-103`).
 The server checks the signed v2 access token, tenant, lifetime, API,
 calling client and delegated permission (`backend/src/oidc/microsoft.rs:19-83`).
 Web and iOS use the tenant issuer and Microsoft object ID to identify
 the same account (`backend/src/oidc.rs:529-536`,
 `backend/src/oidc/microsoft.rs:9-16`).
 
-YouDo consumes each sign-in challenge once (`backend/src/auth/native.rs:238-246`).
+Todini consumes each sign-in challenge once (`backend/src/auth/native.rs:238-246`).
 Microsoft can reuse a bearer token across challenges until it expires.
 Keep tokens private. For debugging, share only the `Sign-in failed at`
-line from Xcode (`ios/YouDo/WorkspaceModel.swift:121-124`).
+line from Xcode (`ios/Todini/WorkspaceModel.swift:121-124`).
 
 ## Cross-device tests
 
 1. Follow [the development tunnel instructions](../TESTING.md#https-tunnel).
    Recreate the Compose workspace after changing credentials. Start Rust,
    then run `./scripts/dev-tunnel.sh brporter`.
-2. Check `https://local.getyoudo.com/brporter/api/session` in a private
+2. Check `https://local.todini.app/brporter/api/session` in a private
    browser. The `providers` list shows web sign-ins. The `ios` list shows
    enabled native clients. Only public IDs should appear.
-3. Open `ios/YouDo.xcodeproj`. In the Debug scheme add the launch argument
-   `-YouDoAccountOrigin https://local.getyoudo.com/brporter` without a trailing
+3. Open `ios/Todini.xcodeproj`. In the Debug scheme add the launch argument
+   `-TodiniAccountOrigin https://local.todini.app/brporter` without a trailing
    slash. Run a signed simulator build. Test a physical iPhone for Apple
    account prompts, biometrics, associated domains and Microsoft Authenticator.
 4. Sign in on the web, create a task, then sign in with the same provider
@@ -254,13 +254,13 @@ line from Xcode (`ios/YouDo/WorkspaceModel.swift:121-124`).
 
 ## Account merges
 
-Sync every device and export both workspaces before confirming. YouDo
+Sync every device and export both workspaces before confirming. Todini
 blocks merges for admin accounts, pending deletions and overlapping
 providers (`backend/migrations/0009_sign_in_methods.sql:48-60`).
 The combined data must fit 1,500,000 bytes (`backend/src/main.rs:25`,
 `backend/src/auth/merge.rs:71-73`).
 
-The current account survives. YouDo moves identities and shares, removes
+The current account survives. Todini moves identities and shares, removes
 the incoming account and revokes other sessions
 (`backend/migrations/0010_item_sync_only.sql:15-25`,
 `backend/src/auth/links.rs:164-191`). If confirmation stops, check linked

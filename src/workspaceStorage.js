@@ -2,10 +2,10 @@ import { appStorageKey } from './app-path.js';
 import { emptyWorkspace, newId } from './tasks.js';
 import { validateWorkspace } from './validation.js';
 
-const sourceKey = appStorageKey('youdo.guest-source');
+const sourceKey = appStorageKey('todini.guest-source');
 
 export function guestStorage() {
-  const key = appStorageKey('youdo.workspace.guest.v1');
+  const key = appStorageKey('todini.workspace.guest.v1');
   function read() {
     const raw = localStorage.getItem(key);
     return { workspace: raw === null ? emptyWorkspace() : validateWorkspace(JSON.parse(raw)) };
@@ -21,7 +21,7 @@ export function guestStorage() {
 
 export function accountTransfers(accountId) {
   // Account data lives in IndexedDB. Only stage guest imports here.
-  const key = appStorageKey('youdo.workspace.account.' + accountId);
+  const key = appStorageKey('todini.workspace.account.' + accountId);
   const transferKey = key + '.guest-transfer';
 
   function pendingTransfer() {

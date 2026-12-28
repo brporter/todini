@@ -5,7 +5,7 @@ COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY index.html ./
 COPY src ./src
-ARG VITE_YOUDO_HIDDEN_SYNC_BACKOFF=0
+ARG VITE_TODINI_HIDDEN_SYNC_BACKOFF=0
 RUN npm run build
 
 FROM --platform=$BUILDPLATFORM rust:1.99-slim-trixie AS backend
@@ -30,15 +30,15 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/build/target \
     target="$(cat /target-triple)" \
     && cargo build --release --locked --target "$target" \
-    && cp "target/$target/release/youdo-server" /youdo-server
+    && cp "target/$target/release/todini-server" /todini-server
 
 FROM debian:trixie-slim
-ARG YOUDO_REVISION=unknown
-LABEL org.opencontainers.image.revision=$YOUDO_REVISION
-ENV YOUDO_REVISION=$YOUDO_REVISION
-COPY --from=backend /youdo-server /usr/local/bin/youdo-server
-COPY --from=frontend /build/dist /srv/youdo
-ENV YOUDO_BIND=0.0.0.0:8080 YOUDO_WEB_ROOT=/srv/youdo
+ARG TODINI_REVISION=unknown
+LABEL org.opencontainers.image.revision=$TODINI_REVISION
+ENV TODINI_REVISION=$TODINI_REVISION
+COPY --from=backend /todini-server /usr/local/bin/todini-server
+COPY --from=frontend /build/dist /srv/todini
+ENV TODINI_BIND=0.0.0.0:8080 TODINI_WEB_ROOT=/srv/todini
 EXPOSE 8080
 USER 10001:10001
-ENTRYPOINT ["/usr/local/bin/youdo-server"]
+ENTRYPOINT ["/usr/local/bin/todini-server"]

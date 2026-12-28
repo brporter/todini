@@ -141,7 +141,7 @@ pub struct Provider {
 
 impl Provider {
     pub fn from_env(name: &'static str, origin: &str) -> OidcResult<Option<Self>> {
-        let prefix = format!("YOUDO_{}", name.to_uppercase());
+        let prefix = format!("TODINI_{}", name.to_uppercase());
         Self::from_settings(name, origin, |suffix| {
             env::var(format!("{prefix}_{suffix}"))
                 .ok()
@@ -173,11 +173,13 @@ impl Provider {
             Some(Credentials::Signed(Box::new(signer)))
         } else {
             if name == "apple" && (ios_id.is_some() || ios_secret.is_some()) {
-                ios_id.as_ref().ok_or("missing YOUDO_APPLE_IOS_CLIENT_ID")?;
+                ios_id
+                    .as_ref()
+                    .ok_or("missing TODINI_APPLE_IOS_CLIENT_ID")?;
                 ios_secret
                     .as_ref()
-                    .ok_or("Apple iOS requires YOUDO_APPLE_IOS_CLIENT_SECRET")?;
-                id.as_ref().ok_or("missing YOUDO_APPLE_CLIENT_ID")?;
+                    .ok_or("Apple iOS requires TODINI_APPLE_IOS_CLIENT_SECRET")?;
+                id.as_ref().ok_or("missing TODINI_APPLE_CLIENT_ID")?;
             }
             setting("CLIENT_SECRET")
                 .map(|secret| Credentials::Static(ClientSecret::new(secret), ios_secret))
@@ -187,7 +189,7 @@ impl Provider {
             origin,
             id,
             credentials,
-            env::var("YOUDO_MICROSOFT_TENANT").ok(),
+            env::var("TODINI_MICROSOFT_TENANT").ok(),
         )?;
         if let Some(provider) = configured.as_mut() {
             provider.ios_id = ios_id.map(ClientId::new);
@@ -227,7 +229,7 @@ impl Provider {
     pub(crate) fn test_provider(name: &'static str) -> Self {
         Self::configured(
             name,
-            "https://youdo.test",
+            "https://todini.test",
             Some("test-client".into()),
             Some(Credentials::Static(
                 ClientSecret::new("test-secret".into()),

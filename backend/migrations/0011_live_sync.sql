@@ -1,7 +1,7 @@
 -- PostgreSQL delivers these hints only after commit. Keep task data out of the channel.
 CREATE FUNCTION wake_workspace() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    PERFORM pg_notify('youdo_sync', NEW.account_id::text);
+    PERFORM pg_notify('todini_sync', NEW.account_id::text);
     RETURN NULL;
 END $$;
 
@@ -12,7 +12,7 @@ CREATE TRIGGER wake_workspace AFTER UPDATE OF revision ON account_workspaces
 -- Only signal recipients of the changed list.
 CREATE FUNCTION wake_list() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    PERFORM pg_notify('youdo_sync', recipient_id::text)
+    PERFORM pg_notify('todini_sync', recipient_id::text)
     FROM list_shares
     WHERE owner_id = NEW.owner_id AND list_id = NEW.id AND recipient_id IS NOT NULL;
     RETURN NULL;
@@ -24,12 +24,12 @@ CREATE TRIGGER wake_list AFTER UPDATE OF content_version ON workspace_lists
 
 CREATE FUNCTION wake_share() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    PERFORM pg_notify('youdo_sync', COALESCE(NEW.owner_id, OLD.owner_id)::text);
+    PERFORM pg_notify('todini_sync', COALESCE(NEW.owner_id, OLD.owner_id)::text);
     IF OLD.recipient_id IS NOT NULL THEN
-        PERFORM pg_notify('youdo_sync', OLD.recipient_id::text);
+        PERFORM pg_notify('todini_sync', OLD.recipient_id::text);
     END IF;
     IF NEW.recipient_id IS NOT NULL THEN
-        PERFORM pg_notify('youdo_sync', NEW.recipient_id::text);
+        PERFORM pg_notify('todini_sync', NEW.recipient_id::text);
     END IF;
     RETURN NULL;
 END $$;

@@ -24,7 +24,7 @@ fn session_cookie_attributes() {
 #[ignore = "requires DATABASE_URL for a disposable PostgreSQL test database"]
 async fn account_lifecycle(pool: PgPool) {
     let auth = Auth {
-        origin: "https://youdo.example".into(),
+        origin: "https://todini.example".into(),
         base_path: String::new(),
         pool: pool.clone(),
         providers: Arc::new(vec![]),
@@ -52,7 +52,7 @@ async fn account_lifecycle(pool: PgPool) {
                         .uri(path)
                         .header(header::COOKIE, format!("{SESSION}={token}"))
                         .header(header::ORIGIN, origin)
-                        .header("x-youdo-account", account)
+                        .header("x-todini-account", account)
                         .header(header::CONTENT_TYPE, "application/json")
                         .body(Body::from(body.to_string()))
                         .unwrap(),
@@ -63,7 +63,7 @@ async fn account_lifecycle(pool: PgPool) {
     let json_body = async |response: Response| -> Value {
         serde_json::from_slice(&to_bytes(response.into_body(), 4096).await.unwrap()).unwrap()
     };
-    let origin = "https://youdo.example";
+    let origin = "https://todini.example";
     let account =
         json_body(request("GET", "/api/session", &token, "", origin, Value::Null).await).await;
     let id = account["account"]["id"].as_str().unwrap();

@@ -64,16 +64,16 @@ async fn live_socket(pool: PgPool) {
         let headers = req.headers_mut();
         headers.insert(
             header::COOKIE,
-            format!("__Host-youdo-session={TOKEN}").parse().unwrap(),
+            format!("__Host-todini-session={TOKEN}").parse().unwrap(),
         );
         headers.insert(header::ORIGIN, origin.parse().unwrap());
         headers.insert(
             header::SEC_WEBSOCKET_PROTOCOL,
-            format!("youdo.{id}").parse().unwrap(),
+            format!("todini.{id}").parse().unwrap(),
         );
         req
     };
-    let origin = "https://youdo.example";
+    let origin = "https://todini.example";
     assert!(
         connect_async(browser("https://invalid.example", actor))
             .await
@@ -86,7 +86,9 @@ async fn live_socket(pool: PgPool) {
         header::AUTHORIZATION,
         format!("Bearer {TOKEN}").parse().unwrap(),
     );
-    native.headers_mut().insert("x-youdo-account", actor.into());
+    native
+        .headers_mut()
+        .insert("x-todini-account", actor.into());
     let (mut phone, _) = connect_async(native).await.unwrap();
 
     for socket in [&mut web, &mut phone] {

@@ -40,7 +40,7 @@ async fn catalog_and_maintenance(pool: PgPool) {
         rec.custom(
             "GET",
             "/api/v2/snapshot",
-            &[("origin", "https://youdo.example")],
+            &[("origin", "https://todini.example")],
             Body::empty()
         )
         .await

@@ -20,10 +20,10 @@ test('loading protects workspace selection, then sign-in and guest choice are av
   expect(link.getAttribute('href')).toBe('/auth/google/start');
   link.addEventListener('click', (event) => event.preventDefault(), { once: true });
   fireEvent.click(link);
-  expect(sessionStorage.getItem('youdo.pending-sign-in')).toBe('yes');
+  expect(sessionStorage.getItem('todini.pending-sign-in')).toBe('yes');
   click('Continue without signing in');
   await waitFor(() => expect(document.activeElement).toBe(input('Task title')));
-  expect(localStorage.getItem('youdo.continue-as-guest')).toBe('yes');
+  expect(localStorage.getItem('todini.continue-as-guest')).toBe('yes');
   click('Sign In');
   click('Close dialog');
 });
@@ -31,7 +31,7 @@ test('loading protects workspace selection, then sign-in and guest choice are av
 test('sign-in stages guest tasks and sign-out retries', async () => {
   guest.write({ ...emptyWorkspace(), tasks: [task('guest')] });
   window.history.replaceState(null, '', '/?auth=complete');
-  sessionStorage.setItem('youdo.pending-sign-in', 'yes');
+  sessionStorage.setItem('todini.pending-sign-in', 'yes');
   fetch.mockImplementation(async (url, opts) => {
     if (url === '/api/session') { return Response.json({ account: { id: '42' }, providers: ['google'] }); }
     if (url === '/auth/logout') { return new Response(null, { status: 204 }); }
@@ -52,12 +52,12 @@ test('sign-in stages guest tasks and sign-out retries', async () => {
 
 test('failed sign-in clears pending transfer and static or offline hosting still supports guest capture', async () => {
   window.history.replaceState(null, '', '/?auth=failed');
-  sessionStorage.setItem('youdo.pending-sign-in', 'yes');
+  sessionStorage.setItem('todini.pending-sign-in', 'yes');
   fetch.mockResolvedValueOnce(new Response('<html>'));
   render(<Root />);
   await screen.findByText('Couldn’t check your sign-in');
   expect(screen.getByRole('alert').textContent).toContain('Sign-in failed');
-  expect(sessionStorage.getItem('youdo.pending-sign-in')).toBeNull();
+  expect(sessionStorage.getItem('todini.pending-sign-in')).toBeNull();
   cleanup();
   fetch.mockRejectedValueOnce(new Error('offline'));
   render(<Root />);
@@ -73,7 +73,7 @@ test('failed sign-in clears pending transfer and static or offline hosting still
 test('transfer staging failure retains original guest data', async () => {
   guest.write({ ...emptyWorkspace(), tasks: [task('local')] });
   window.history.replaceState(null, '', '/?auth=complete');
-  sessionStorage.setItem('youdo.pending-sign-in', 'yes');
+  sessionStorage.setItem('todini.pending-sign-in', 'yes');
   vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
     throw new Error('quota');
   });
@@ -164,17 +164,17 @@ test('dropping a task saves its manual order to the account and restores it afte
 test('developer sign-in stages guest tasks for item sync', async () => {
   const browserTask = task('merge-test', { title: 'Browser task' });
   guest.write({ ...emptyWorkspace(), tasks: [browserTask] });
-  localStorage.setItem('youdo.continue-as-guest', 'yes');
+  localStorage.setItem('todini.continue-as-guest', 'yes');
   fetch.mockResolvedValueOnce(Response.json({ account: null, providers: [], developmentLogin: true }));
   await start();
   click('Sign In');
-  const dialog = within(screen.getByRole('dialog', { name: 'Sign in to YouDo' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Sign in to Todini' }));
   const developer = dialog.getByRole('button', { name: 'Sign in as developer' });
   expect(developer.form.getAttribute('action')).toBe('/auth/development');
   expect(developer.form.method).toBe('post');
   expect(dialog.getByText('Your lists and tasks from this browser will be added to your account.')).toBeTruthy();
   fireEvent.submit(developer.form);
-  expect(sessionStorage.getItem('youdo.pending-sign-in')).toBe('yes');
+  expect(sessionStorage.getItem('todini.pending-sign-in')).toBe('yes');
 
   cleanup();
   window.history.replaceState(null, '', '/?auth=complete');
@@ -185,7 +185,7 @@ test('developer sign-in stages guest tasks for item sync', async () => {
   });
   await start();
   expect(accountTransfers('42').pendingTransfer().workspace.tasks).toEqual([browserTask]);
-  expect(sessionStorage.getItem('youdo.pending-sign-in')).toBeNull();
+  expect(sessionStorage.getItem('todini.pending-sign-in')).toBeNull();
 });
 
 test('signed-in users can move reviewed browser tasks without signing in again', async () => {
@@ -244,7 +244,7 @@ test('deletion requires identity confirmation and clears only the deleted accoun
   click('Confirm identity and delete');
   const link = await screen.findByRole('link', { name: 'Continue account deletion' });
   expect(link.getAttribute('href')).toBe('/auth/delete/' + receipt.id);
-  expect(fetch).toHaveBeenCalledWith(endpoint, expect.objectContaining({ method: 'POST', headers: { 'X-YouDo-Account': '42' } }));
+  expect(fetch).toHaveBeenCalledWith(endpoint, expect.objectContaining({ method: 'POST', headers: { 'X-Todini-Account': '42' } }));
   click('Check deletion status');
   await screen.findByText(/awaiting confirmation/);
   expect(saved.pendingTransfer().workspace.tasks).toHaveLength(1);
@@ -254,7 +254,7 @@ test('deletion requires identity confirmation and clears only the deleted accoun
   click('Check deletion status');
   await screen.findByText(/Account deleted.*Apple/);
   expect(fetch).toHaveBeenCalledWith(endpoint + '/' + receipt.id, expect.objectContaining({
-    headers: { 'X-YouDo-Deletion-Claim': receipt.claim },
+    headers: { 'X-Todini-Deletion-Claim': receipt.claim },
   }));
   expect(saved.pendingTransfer()).toBeNull();
   expect(data().tasks[0].title).toBe('Local');

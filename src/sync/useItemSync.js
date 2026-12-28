@@ -2,7 +2,7 @@ import { watchAccount } from './live.js';
 import { useEffect, useRef, useState } from 'react';
 import { createRunner } from './runner.js';
 
-const backoffHiddenReads = import.meta.env.VITE_YOUDO_HIDDEN_SYNC_BACKOFF === '1';
+const backoffHiddenReads = import.meta.env.VITE_TODINI_HIDDEN_SYNC_BACKOFF === '1';
 
 export function useItemSync(account, shareId, transfers, onExpired, onRevoked) {
   const ref = useRef(null);

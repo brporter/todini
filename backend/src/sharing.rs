@@ -33,10 +33,10 @@ pub fn routes(auth: Auth) -> Router {
         pool: auth.pool.clone(),
         public_base: auth.public_base(),
         mailer: Mailer::configured(
-            &env::var("YOUDO_EMAIL_PROVIDER").unwrap_or_else(|_| "resend".into()),
-            env::var("YOUDO_SHARE_FROM").ok(),
-            env::var("YOUDO_SMTP2GO_API_KEY").ok(),
-            env::var("YOUDO_RESEND_API_KEY").ok(),
+            &env::var("TODINI_EMAIL_PROVIDER").unwrap_or_else(|_| "resend".into()),
+            env::var("TODINI_SHARE_FROM").ok(),
+            env::var("TODINI_SMTP2GO_API_KEY").ok(),
+            env::var("TODINI_RESEND_API_KEY").ok(),
         ),
     };
     Router::new()

@@ -31,7 +31,7 @@ const TENANT: &str = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const USER: &str = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 
 fn protected_provider(api: Option<&str>) -> OidcResult<Provider> {
-    Provider::from_settings("microsoft", "https://youdo.example", |name| {
+    Provider::from_settings("microsoft", "https://todini.example", |name| {
         match name {
             "CLIENT_ID" | "IOS_CLIENT_ID" => Some(CLIENT),
             "CLIENT_SECRET" => Some("fixture"),
@@ -83,7 +83,7 @@ fn microsoft_fixture() -> (Provider, Header, EncodingKey, Value) {
     let issuer = format!("{MS_HOST}/{TENANT}/v2.0");
     let claims = json!({
         "iss":issuer, "tid":TENANT, "oid":USER, "sub":"api-subject", "ver":"2.0",
-        "aud":API, "azp":CLIENT, "scp":"other YouDo.SignIn", "nbf":now-30, "iat":now-30, "exp":now+300
+        "aud":API, "azp":CLIENT, "scp":"other Todini.SignIn", "nbf":now-30, "iat":now-30, "exp":now+300
     });
     (provider, header, signing, claims)
 }
@@ -135,7 +135,7 @@ async fn microsoft_api_permission() {
         ("idtyp", json!("app")),
         ("aud", json!("https://graph.microsoft.com")),
         ("azp", json!(API)),
-        ("scp", json!("YouDo.SignIn.Other")),
+        ("scp", json!("Todini.SignIn.Other")),
         ("scp", Value::Null),
         ("oid", json!("")),
         ("tid", json!(USER)),
@@ -197,7 +197,7 @@ async fn microsoft_native_session(pool: sqlx::PgPool) {
     let (provider, header, signing, claims) = microsoft_fixture();
     let app = crate::auth::routes(crate::auth::Auth {
         pool,
-        origin: "https://youdo.example".into(),
+        origin: "https://todini.example".into(),
         base_path: String::new(),
         development_login: false,
         providers: std::sync::Arc::new(vec![provider]),

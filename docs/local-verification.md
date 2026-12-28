@@ -34,9 +34,9 @@ Use a trusted Mac with Xcode, an iPhone simulator, Node, Python 3 and Git.
 Review the code before running it. A separate worktree isolates files,
 but build steps still run with your Mac account’s permissions.
 
-Push your signed branch to YouDo, then run these commands from the root
+Push your signed branch to Todini, then run these commands from the root
 before opening the PR. Use a checkout where `origin` points to
-`brporter/youdo`. Each new commit needs a fresh receipt.
+`brporter/todini`. Each new commit needs a fresh receipt.
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
@@ -53,7 +53,7 @@ It requires 100% executable line coverage before UI tests (`scripts/test-ios.sh:
 `scripts/check-ios-coverage.py:6-29`). The reporter reads both Xcode result
 bundles and rejects empty or incomplete runs (`scripts/verify-ios.mjs:11-19`).
 
-The script signs and pushes a Git tag named `youdo-ios/<commit>`. The tag
+The script signs and pushes a Git tag named `todini-ios/<commit>`. The tag
 records the commit, tester, time, Xcode and iOS versions, test counts and
 coverage (`scripts/verify-ios.mjs:38-48,65-75`). The tag and its message
 are public. Keep private data out of your Git identity.
@@ -61,7 +61,7 @@ are public. Keep private data out of your Git identity.
 Use `node scripts/verify-ios.mjs --local` for a rehearsal without publishing.
 Use `bash scripts/test-ios.sh` to test uncommitted changes. Contributors
 without write access can run either command and ask an approved maintainer
-to review and test their commit on a YouDo branch.
+to review and test their commit on a Todini branch.
 
 ## Approve testers
 
@@ -86,7 +86,7 @@ approved keys and checks the signed target and test results
 (`scripts/check-ios-receipt.sh:4-37`). Inspect **Local iOS** in the PR for
 the signer and results. If the check ran before the tag arrived, rerun
 failed jobs. If only the tag push failed, retry with
-`git push origin "refs/tags/youdo-ios/$(git rev-parse HEAD)"`.
+`git push origin "refs/tags/todini-ios/$(git rev-parse HEAD)"`.
 
 Require **Verify** from GitHub Actions and a pull request on main.
 Verify includes **Local iOS** (`.github/workflows/verify.yml:94-117`).

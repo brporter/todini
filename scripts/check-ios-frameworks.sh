@@ -8,8 +8,8 @@ if [[ ! -f "$app/Frameworks/MSAL.framework/MSAL" ]]; then
 fi
 
 # A simulator can load MSAL from the Mac's build directory. A phone cannot.
-paths=$(xcrun otool -l "$app/YouDo" | awk '/cmd LC_RPATH/ { getline; getline; print $2 }')
+paths=$(xcrun otool -l "$app/Todini" | awk '/cmd LC_RPATH/ { getline; getline; print $2 }')
 if ! grep -Fxq '@executable_path/Frameworks' <<< "$paths"; then
-    echo "$app/YouDo cannot locate embedded frameworks" >&2
+    echo "$app/Todini cannot locate embedded frameworks" >&2
     exit 1
 fi

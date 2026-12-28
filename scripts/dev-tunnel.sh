@@ -7,10 +7,10 @@ if [[ ! "$developer" =~ ^[a-z][a-z0-9-]{0,31}$ ]]; then
     exit 1
 fi
 host="$developer@shell.betaporter.dev"
-socket="/run/youdo-tunnels/$developer/app.sock"
+socket="/run/todini-tunnels/$developer/app.sock"
 
 if ! curl --silent --fail --max-time 2 http://127.0.0.1:8180/ready >/dev/null; then
-    echo 'Start the YouDo backend in tunnel mode on port 8180 before connecting.' >&2
+    echo 'Start the Todini backend in tunnel mode on port 8180 before connecting.' >&2
     exit 1
 fi
 
@@ -41,6 +41,6 @@ with socket.socket(socket.AF_UNIX) as client:
         sys.exit("An SSH tunnel is already listening for this developer.")
 PY
 
-printf 'Connecting https://local.getyoudo.com/%s/ (Ctrl+C to stop)\n' "$developer"
+printf 'Connecting https://local.todini.app/%s/ (Ctrl+C to stop)\n' "$developer"
 exec ssh -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
     -R "$socket:127.0.0.1:8180" "$host"

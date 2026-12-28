@@ -4,12 +4,12 @@ import { Modal } from './panels.jsx';
 
 export function SignInDialog({ close, continueAsGuest, providers, developmentLogin, startSignIn, hasLocalData }) {
   const configured = providers.filter(provider => Object.hasOwn(providerLabels, provider));
-  return <Modal title="Sign in to YouDo" close={close}>
+  return <Modal title="Sign in to Todini" close={close}>
     {(configured.length > 0 || developmentLogin) && <p>{hasLocalData
       ? 'Your lists and tasks from this browser will be added to your account.'
       : 'Sign in to save your lists to your account and use them on other devices.'}</p>}
     <div className="form-stack sign-in-options">
-      {configured.length > 1 && <p>Already use YouDo? Sign in as usual, then connect another provider in Data settings.</p>}
+      {configured.length > 1 && <p>Already use Todini? Sign in as usual, then connect another provider in Data settings.</p>}
       {configured.map((provider, index) => {
         const Logo = providerLogos[provider];
         return <a className="button secondary provider-sign-in" key={provider}

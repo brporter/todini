@@ -92,7 +92,7 @@ fn app(pool: PgPool) -> Router {
 fn test_auth(pool: PgPool) -> Auth {
     Auth {
         pool,
-        origin: "https://youdo.example".into(),
+        origin: "https://todini.example".into(),
         base_path: String::new(),
         development_login: false,
         providers: Arc::new(Vec::new()),
@@ -112,12 +112,12 @@ async fn request(
         .method(method)
         .uri(path)
         .header("authorization", format!("Bearer {TOKEN}"))
-        .header("x-youdo-account", actor.to_string())
+        .header("x-todini-account", actor.to_string())
         .header("content-type", "application/json");
     if !key.is_empty() {
         req = req
             .header("idempotency-key", key)
-            .header("x-youdo-generation", GEN);
+            .header("x-todini-generation", GEN);
     }
     if !version.is_empty() {
         req = req.header(
@@ -476,7 +476,7 @@ impl Client {
             .method(method)
             .uri(path)
             .header("authorization", format!("Bearer {TOKEN}"))
-            .header("x-youdo-account", self.actor.to_string());
+            .header("x-todini-account", self.actor.to_string());
         for (name, value) in headers {
             req = req.header(*name, *value);
         }

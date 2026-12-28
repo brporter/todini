@@ -159,7 +159,7 @@ test('request IDs are selectable and copyable', async () => {
 });
 
 test('a saved offline identity cannot carry dashboard authority', async () => {
-  sessionStorage.setItem('youdo.offline-account', JSON.stringify({
+  sessionStorage.setItem('todini.offline-account', JSON.stringify({
     account: { id: '41' }, providers: [], admin: true, dashboardEnabled: true,
   }));
   vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));

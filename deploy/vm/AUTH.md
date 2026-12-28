@@ -15,7 +15,7 @@ key or static secrets (`backend/src/oidc.rs:157-185`).
 
 Keep the issuer and registration stable. The server identifies people by
 provider, issuer and subject (`backend/src/auth.rs:144-163`). For Microsoft,
-YouDo stores the directory object ID as the subject across web and iOS
+Todini stores the directory object ID as the subject across web and iOS
 (`backend/src/oidc/microsoft.rs:9-16`). Matching email addresses alone
 never combine accounts.
 
@@ -28,17 +28,17 @@ never combine accounts.
   Check **Data settings → Add device tasks to account** for a manual
   transfer (`src/DataDialog.jsx:24-40`). Anyone with access to the browser
   profile may see local data.
-- Sign out of YouDo on shared devices. Browser and native sessions last
-  seven days unless YouDo revokes them sooner (`backend/src/auth.rs:182-195`,
+- Sign out of Todini on shared devices. Browser and native sessions last
+  seven days unless Todini revokes them sooner (`backend/src/auth.rs:182-195`,
   `backend/src/auth/native.rs:108-123`). Provider logout alone leaves the
-  YouDo session intact.
+  Todini session intact.
 
 ## Request checks
 
-The server checks the browser cookie and compares `X-YouDo-Account` with
+The server checks the browser cookie and compares `X-Todini-Account` with
 the session account to catch stale tabs. Protected browser writes also
 require the configured origin (`backend/src/auth.rs:214-243`). Native sync
-uses a YouDo bearer token and the same account check
+uses a Todini bearer token and the same account check
 (`backend/src/auth/native.rs:135-163`).
 
 The browser callback consumes a short-lived sign-in attempt

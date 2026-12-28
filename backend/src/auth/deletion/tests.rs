@@ -20,7 +20,7 @@ async fn deletion_identity_and_receipt(pool: PgPool) {
             Provider::test_provider("microsoft"),
             Provider::test_provider("apple"),
         ]),
-        origin: "https://youdo.test".into(),
+        origin: "https://todini.test".into(),
         base_path: String::new(),
         development_login: false,
     };
@@ -56,7 +56,7 @@ async fn deletion_identity_and_receipt(pool: PgPool) {
     ));
     let receipt_headers = |claim: &str| {
         HeaderMap::from_iter([(
-            header::HeaderName::from_static("x-youdo-deletion-claim"),
+            header::HeaderName::from_static("x-todini-deletion-claim"),
             claim.parse().unwrap(),
         )])
     };

@@ -9,7 +9,7 @@ checksum=d60a7dd234042a96fe29da3a604bb98e79585a19f072fc3ee266fcafac437010
 artifact="$cache/${url//[^a-zA-Z0-9]/_}"
 if [[ ! -f "$artifact" ]]; then
     mkdir -p "$cache"
-    archive=$(mktemp "$cache/youdo-msal.XXXXXX")
+    archive=$(mktemp "$cache/todini-msal.XXXXXX")
     curl --fail --silent --show-error --location --max-time 90 --retry 2 "$url" -o "$archive"
     printf '%s  %s\n' "$checksum" "$archive" | shasum -a 256 --check
     mv -n "$archive" "$artifact"
@@ -20,7 +20,7 @@ import json, sys
 devices = json.load(sys.stdin)["devices"]
 print(next(d["udid"] for runtime in sorted(devices, reverse=True)
            if ".iOS-" in runtime for d in devices[runtime] if d["name"].startswith("iPhone")))')}
-directory=${YOUDO_IOS_RESULTS:-$(mktemp -d)}
+directory=${TODINI_IOS_RESULTS:-$(mktemp -d)}
 
 # Keep verification products and build records out of Xcode's regular builds.
 derived="$directory/DerivedData"
@@ -28,21 +28,21 @@ products="$derived/Build/Products"
 
 # Check device packaging without requiring a connected phone or signing identity.
 for configuration in Debug Release; do
-    xcodebuild build -project ios/YouDo.xcodeproj -scheme YouDo \
+    xcodebuild build -project ios/Todini.xcodeproj -scheme Todini \
       -destination 'generic/platform=iOS' -configuration "$configuration" \
       -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO
-    bash scripts/check-ios-frameworks.sh "$products/$configuration-iphoneos/YouDo.app"
+    bash scripts/check-ios-frameworks.sh "$products/$configuration-iphoneos/Todini.app"
 done
 
-results="$directory/YouDo.xcresult"
-xcodebuild test -project ios/YouDo.xcodeproj -scheme YouDo -derivedDataPath "$derived" \
-  -destination "platform=iOS Simulator,id=$device" -only-testing:YouDoTests \
+results="$directory/Todini.xcresult"
+xcodebuild test -project ios/Todini.xcodeproj -scheme Todini -derivedDataPath "$derived" \
+  -destination "platform=iOS Simulator,id=$device" -only-testing:TodiniTests \
   -enableCodeCoverage YES -parallel-testing-enabled NO -resultBundlePath "$results"
 archive="$(dirname "$results")/lines.json"
 xcrun xccov view --archive --json "$results" > "$archive"
 xcrun xccov view --report --json "$results" | python3 scripts/check-ios-coverage.py "$archive"
 
 # Launch the app separately to keep UI automation out of unit coverage.
-xcodebuild test -project ios/YouDo.xcodeproj -scheme YouDo -derivedDataPath "$derived" \
-  -destination "platform=iOS Simulator,id=$device" -only-testing:YouDoUITests \
-  -parallel-testing-enabled NO -resultBundlePath "$directory/YouDoUI.xcresult"
+xcodebuild test -project ios/Todini.xcodeproj -scheme Todini -derivedDataPath "$derived" \
+  -destination "platform=iOS Simulator,id=$device" -only-testing:TodiniUITests \
+  -parallel-testing-enabled NO -resultBundlePath "$directory/TodiniUI.xcresult"

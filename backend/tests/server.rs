@@ -6,10 +6,11 @@ use tokio::{
 };
 
 fn server() -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_youdo-server"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_todini-server"));
     // Separate test configuration from any credentials configured on the developer's machine.
     for (key, _) in std::env::vars_os() {
-        if key.to_string_lossy().starts_with("YOUDO_") || key.to_string_lossy().starts_with("OTEL_")
+        if key.to_string_lossy().starts_with("TODINI_")
+            || key.to_string_lossy().starts_with("OTEL_")
         {
             command.env_remove(key);
         }
@@ -30,25 +31,25 @@ async fn apple_key_startup() {
     let path = std::env::temp_dir().join(format!("apple-server-{}.p8", std::process::id()));
     let mut command = server();
     command
-        .env("YOUDO_APPLE_TEAM_ID", "TESTTEAM01")
-        .env("YOUDO_APPLE_KEY_ID", "TESTKEY001")
-        .env("YOUDO_APPLE_CLIENT_ID", "web")
-        .env("YOUDO_APPLE_IOS_CLIENT_ID", "ios")
-        .env("YOUDO_APPLE_PRIVATE_KEY_PATH", &path);
+        .env("TODINI_APPLE_TEAM_ID", "TESTTEAM01")
+        .env("TODINI_APPLE_KEY_ID", "TESTKEY001")
+        .env("TODINI_APPLE_CLIENT_ID", "web")
+        .env("TODINI_APPLE_IOS_CLIENT_ID", "ios")
+        .env("TODINI_APPLE_PRIVATE_KEY_PATH", &path);
     let duplicate = command
-        .env("YOUDO_APPLE_IOS_CLIENT_ID", "web")
+        .env("TODINI_APPLE_IOS_CLIENT_ID", "web")
         .output()
         .await
         .unwrap();
     assert!(String::from_utf8_lossy(&duplicate.stderr).contains("must differ"));
     let missing = command
-        .env("YOUDO_APPLE_IOS_CLIENT_ID", "com.getyoudo.ios")
+        .env("TODINI_APPLE_IOS_CLIENT_ID", "app.todini.ios")
         .output()
         .await
         .unwrap();
     assert!(
         String::from_utf8_lossy(&missing.stderr)
-            .contains("cannot read YOUDO_APPLE_PRIVATE_KEY_PATH")
+            .contains("cannot read TODINI_APPLE_PRIVATE_KEY_PATH")
     );
 
     std::fs::File::create_new(&path).unwrap();
@@ -66,10 +67,10 @@ async fn apple_key_startup() {
 #[tokio::test]
 async fn validate_before_connect() {
     let apple = server()
-        .env("YOUDO_APPLE_CLIENT_ID", "web")
-        .env("YOUDO_APPLE_CLIENT_SECRET", "jwt")
-        .env("YOUDO_APPLE_IOS_CLIENT_ID", "app")
-        .env("YOUDO_APPLE_IOS_CLIENT_SECRET", "native-jwt")
+        .env("TODINI_APPLE_CLIENT_ID", "web")
+        .env("TODINI_APPLE_CLIENT_SECRET", "jwt")
+        .env("TODINI_APPLE_IOS_CLIENT_ID", "app")
+        .env("TODINI_APPLE_IOS_CLIENT_SECRET", "native-jwt")
         .output()
         .await
         .unwrap();
@@ -90,18 +91,18 @@ async fn validate_before_connect() {
             ("IOS_CLIENT_ID", "app"),
         ] {
             if name != missing {
-                command.env(format!("YOUDO_APPLE_{name}"), value);
+                command.env(format!("TODINI_APPLE_{name}"), value);
             }
         }
 
         // Legacy credentials must never mask incomplete signing settings.
         let result = command
-            .env("YOUDO_APPLE_CLIENT_SECRET", "legacy")
+            .env("TODINI_APPLE_CLIENT_SECRET", "legacy")
             .output()
             .await
             .unwrap();
         assert!(
-            String::from_utf8_lossy(&result.stderr).contains(&format!("YOUDO_APPLE_{missing}"))
+            String::from_utf8_lossy(&result.stderr).contains(&format!("TODINI_APPLE_{missing}"))
         );
     }
 
@@ -109,14 +110,14 @@ async fn validate_before_connect() {
     assert!(!missing_db.status.success());
     assert!(String::from_utf8_lossy(&missing_db.stderr).contains("NotPresent"));
     for (key, value, expected) in [
-        ("YOUDO_BASE_URL", "http://localhost", "HTTPS origin"),
-        ("YOUDO_BASE_URL", "https://example.org/", "HTTPS origin"),
+        ("TODINI_BASE_URL", "http://localhost", "HTTPS origin"),
+        ("TODINI_BASE_URL", "https://example.org/", "HTTPS origin"),
         (
-            "YOUDO_BASE_PATH",
+            "TODINI_BASE_PATH",
             "/brporter/../ralph",
             "one lowercase developer path",
         ),
-        ("YOUDO_GOOGLE_CLIENT_ID", "test", "both a client ID"),
+        ("TODINI_GOOGLE_CLIENT_ID", "test", "both a client ID"),
     ] {
         let result = server().env(key, value).output().await.unwrap();
         assert!(!result.status.success());
@@ -132,9 +133,9 @@ async fn reject_public_dev_login() {
         ("127.0.0.1:8080", "https://example.org"),
     ] {
         let output = server()
-            .env("YOUDO_DEV_LOGIN", "1")
-            .env("YOUDO_BIND", bind)
-            .env("YOUDO_BASE_URL", origin)
+            .env("TODINI_DEV_LOGIN", "1")
+            .env("TODINI_BIND", bind)
+            .env("TODINI_BASE_URL", origin)
             .output()
             .await
             .unwrap();
@@ -148,16 +149,19 @@ async fn reject_public_dev_login() {
 async fn migrate_serve_shutdown(pool: sqlx::PgPool) {
     use sqlx::ConnectOptions;
     let mut child = server()
-        .env("YOUDO_BIND", "127.0.0.1:0")
-        .env("YOUDO_GOOGLE_CLIENT_ID", "test")
-        .env("YOUDO_GOOGLE_CLIENT_SECRET", "test")
-        .env("YOUDO_IOS_APP_ID", "TESTTEAM01.com.getyoudo.ios")
-        .env("YOUDO_SYNC_METRICS", "1")
+        .env("TODINI_BIND", "127.0.0.1:0")
+        .env("TODINI_GOOGLE_CLIENT_ID", "test")
+        .env("TODINI_GOOGLE_CLIENT_SECRET", "test")
+        .env("TODINI_IOS_APP_ID", "TESTTEAM01.app.todini.ios")
+        .env("TODINI_SYNC_METRICS", "1")
         .env(
             "DATABASE_URL",
             pool.connect_options().to_url_lossy().as_str(),
         )
-        .env("YOUDO_WEB_ROOT", concat!(env!("CARGO_MANIFEST_DIR"), "/.."))
+        .env(
+            "TODINI_WEB_ROOT",
+            concat!(env!("CARGO_MANIFEST_DIR"), "/.."),
+        )
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
@@ -168,7 +172,7 @@ async fn migrate_serve_shutdown(pool: sqlx::PgPool) {
         .unwrap()
         .unwrap();
     let addr = line
-        .strip_prefix("YouDo listening on ")
+        .strip_prefix("Todini listening on ")
         .expect("startup should report listener address");
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(5))
@@ -197,7 +201,7 @@ async fn migrate_serve_shutdown(pool: sqlx::PgPool) {
     assert_eq!(association.headers()["content-type"], "application/json");
     assert_eq!(
         association.json::<serde_json::Value>().await.unwrap(),
-        serde_json::json!({"webcredentials":{"apps":["TESTTEAM01.com.getyoudo.ios"]}})
+        serde_json::json!({"webcredentials":{"apps":["TESTTEAM01.app.todini.ios"]}})
     );
     for (verb, path) in [
         (reqwest::Method::GET, "/api/v2/snapshot"),
@@ -258,7 +262,7 @@ async fn startup_trims_tombstones(pool: sqlx::PgPool) {
     .unwrap();
 
     let mut child = server()
-        .env("YOUDO_BIND", "127.0.0.1:0")
+        .env("TODINI_BIND", "127.0.0.1:0")
         .env(
             "DATABASE_URL",
             pool.connect_options().to_url_lossy().as_str(),
@@ -273,7 +277,7 @@ async fn startup_trims_tombstones(pool: sqlx::PgPool) {
         .unwrap()
         .unwrap()
         .unwrap();
-    let addr = line.strip_prefix("YouDo listening on ").unwrap();
+    let addr = line.strip_prefix("Todini listening on ").unwrap();
     reqwest::get(format!("http://{addr}/health"))
         .await
         .unwrap()
@@ -345,7 +349,7 @@ async fn native_exchange_binding(pool: sqlx::PgPool) {
     sqlx::query("INSERT INTO native_login_codes (code_hash,account_id,challenge,expires_at) VALUES ($1,1,$2,now()+interval '1 minute')")
         .bind(hash.as_slice()).bind(challenge).execute(&pool).await.unwrap();
     let mut child = server()
-        .env("YOUDO_BIND", "127.0.0.1:0")
+        .env("TODINI_BIND", "127.0.0.1:0")
         .env(
             "DATABASE_URL",
             pool.connect_options().to_url_lossy().as_str(),
@@ -361,7 +365,7 @@ async fn native_exchange_binding(pool: sqlx::PgPool) {
         .unwrap();
     let origin = format!(
         "http://{}",
-        line.strip_prefix("YouDo listening on ").unwrap()
+        line.strip_prefix("Todini listening on ").unwrap()
     );
     let client = reqwest::Client::new();
     assert_eq!(
@@ -404,12 +408,12 @@ async fn native_exchange_binding(pool: sqlx::PgPool) {
         client
             .get(format!("{origin}/api/v2/snapshot"))
             .bearer_auth(token)
-            .header("x-youdo-account", "1")
+            .header("x-todini-account", "1")
     };
     assert_eq!(workspace().send().await.unwrap().status(), StatusCode::OK);
     assert_eq!(
         workspace()
-            .header("origin", "https://getyoudo.com")
+            .header("origin", "https://todini.app")
             .send()
             .await
             .unwrap()
@@ -420,7 +424,7 @@ async fn native_exchange_binding(pool: sqlx::PgPool) {
         client
             .get(format!("{origin}/api/v2/snapshot"))
             .bearer_auth(token)
-            .header("x-youdo-account", "2")
+            .header("x-todini-account", "2")
             .send()
             .await
             .unwrap()
@@ -433,8 +437,8 @@ async fn native_exchange_binding(pool: sqlx::PgPool) {
     let saved = client
         .put(&item)
         .bearer_auth(token)
-        .header("x-youdo-account", "1")
-        .header("x-youdo-generation", generation)
+        .header("x-todini-account", "1")
+        .header("x-todini-generation", generation)
         .header("idempotency-key", "18cdb7dc-6148-48aa-adb1-35a22f2f6e50")
         .header("if-none-match", "*")
         .json(&json!({"value":{"id":"groceries","name":"Groceries"}}))
@@ -451,10 +455,10 @@ async fn native_exchange_binding(pool: sqlx::PgPool) {
         .unwrap();
     let response = client
         .patch(&item)
-        .header("cookie", format!("__Host-youdo-session={browser_token}"))
-        .header("x-youdo-account", "1")
-        .header("origin", "https://getyoudo.com")
-        .header("x-youdo-generation", generation)
+        .header("cookie", format!("__Host-todini-session={browser_token}"))
+        .header("x-todini-account", "1")
+        .header("origin", "https://todini.app")
+        .header("x-todini-generation", generation)
         .header("idempotency-key", "18cdb7dc-6148-48aa-adb1-35a22f2f6e51")
         .header("if-match", "\"1\"")
         .json(&json!({"name":"Shopping"}))
@@ -468,7 +472,7 @@ async fn native_exchange_binding(pool: sqlx::PgPool) {
         client
             .delete(format!("{origin}/api/v1/native-session"))
             .bearer_auth(token)
-            .header("origin", "https://getyoudo.com")
+            .header("origin", "https://todini.app")
             .send()
             .await
             .unwrap()
@@ -591,8 +595,8 @@ async fn survive_otlp_outage(pool: sqlx::PgPool) {
             let (path, body) = received.recv().await.unwrap();
             if path == "/v1/metrics"
                 && body
-                    .windows("youdo_account_signups".len())
-                    .any(|value| value == b"youdo_account_signups")
+                    .windows("todini_account_signups".len())
+                    .any(|value| value == b"todini_account_signups")
             {
                 reports = Some(body);
             } else if path == "/v1/traces" {
@@ -604,7 +608,7 @@ async fn survive_otlp_outage(pool: sqlx::PgPool) {
     .await
     .unwrap();
 
-    for name in [b"youdo_mail_attempts".as_slice(), b"youdo_mail_results"] {
+    for name in [b"todini_mail_attempts".as_slice(), b"todini_mail_results"] {
         assert!(
             reports.windows(name.len()).any(|window| window == name),
             "missing mail counter"
@@ -614,14 +618,18 @@ async fn survive_otlp_outage(pool: sqlx::PgPool) {
         (
             reports,
             [
-                "youdo-api",
-                "youdo_account_signups",
-                "youdo_telemetry_heartbeat",
+                "todini-api",
+                "todini_account_signups",
+                "todini_telemetry_heartbeat",
             ],
         ),
         (
             traces.clone(),
-            ["youdo-api", "/api/v2/snapshot", "http.response.status_code"],
+            [
+                "todini-api",
+                "/api/v2/snapshot",
+                "http.response.status_code",
+            ],
         ),
     ] {
         for expected in names {
@@ -701,21 +709,21 @@ async fn start_telemetry_server(
 ) {
     let mut child = server()
         .env("DATABASE_URL", database)
-        .env("YOUDO_BIND", "127.0.0.1:0")
-        .env("YOUDO_OTEL_ENABLED", enabled)
-        .env("YOUDO_BROWSER_TELEMETRY", "1")
+        .env("TODINI_BIND", "127.0.0.1:0")
+        .env("TODINI_OTEL_ENABLED", enabled)
+        .env("TODINI_BROWSER_TELEMETRY", "1")
         .env("OTEL_EXPORTER_OTLP_ENDPOINT", endpoint)
-        .env("YOUDO_OTEL_ENVIRONMENT", environment)
+        .env("TODINI_OTEL_ENVIRONMENT", environment)
         .env("OTEL_METRIC_EXPORT_INTERVAL", "50")
         .env("OTEL_BSP_SCHEDULE_DELAY", "50")
-        .env("YOUDO_REVISION", "a".repeat(40))
+        .env("TODINI_REVISION", "a".repeat(40))
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
     let mut lines = BufReader::new(child.stderr.take().unwrap()).lines();
     let addr = timeout(Duration::from_secs(15), async {
         while let Some(line) = lines.next_line().await.unwrap() {
-            if let Some(addr) = line.strip_prefix("YouDo listening on ") {
+            if let Some(addr) = line.strip_prefix("Todini listening on ") {
                 return format!("http://{addr}");
             }
         }
@@ -749,12 +757,12 @@ async fn invalid_ios_credentials() {
     let client = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
     let mut microsoft = server();
     microsoft
-        .env("YOUDO_MICROSOFT_CLIENT_ID", client)
-        .env("YOUDO_MICROSOFT_CLIENT_SECRET", "secret")
-        .env("YOUDO_MICROSOFT_IOS_CLIENT_ID", client);
+        .env("TODINI_MICROSOFT_CLIENT_ID", client)
+        .env("TODINI_MICROSOFT_CLIENT_SECRET", "secret")
+        .env("TODINI_MICROSOFT_IOS_CLIENT_ID", client);
     let configured = microsoft
         .env(
-            "YOUDO_MICROSOFT_API_CLIENT_ID",
+            "TODINI_MICROSOFT_API_CLIENT_ID",
             "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
         )
         .output()
@@ -763,7 +771,7 @@ async fn invalid_ios_credentials() {
     assert!(String::from_utf8_lossy(&configured.stderr).contains("NotPresent"));
 
     let output = microsoft
-        .env("YOUDO_MICROSOFT_API_CLIENT_ID", client)
+        .env("TODINI_MICROSOFT_API_CLIENT_ID", client)
         .output()
         .await
         .unwrap();
@@ -774,9 +782,9 @@ async fn invalid_ios_credentials() {
         ("MICROSOFT", "Microsoft iOS must"),
     ] {
         let output = server()
-            .env(format!("YOUDO_{provider}_CLIENT_ID"), "client")
-            .env(format!("YOUDO_{provider}_CLIENT_SECRET"), "secret")
-            .env(format!("YOUDO_{provider}_IOS_CLIENT_ID"), "app")
+            .env(format!("TODINI_{provider}_CLIENT_ID"), "client")
+            .env(format!("TODINI_{provider}_CLIENT_SECRET"), "secret")
+            .env(format!("TODINI_{provider}_IOS_CLIENT_ID"), "app")
             .output()
             .await
             .unwrap();

@@ -21,7 +21,7 @@ test('one socket per account, catch up on connect and cancel the fallback when r
   const leave = watchAccount('19', first);
   const stop = watchAccount('19', second);
   expect(sockets).toHaveLength(1);
-  expect(sockets[0].protocol).toBe('youdo.19');
+  expect(sockets[0].protocol).toBe('todini.19');
   expect(sockets[0].url.pathname).toBe('/api/v2/live');
   sockets[0].onmessage({ data: 'ready' });
   leave();
@@ -30,7 +30,7 @@ test('one socket per account, catch up on connect and cancel the fallback when r
   await vi.advanceTimersByTimeAsync(1600);
   expect(first).toHaveBeenCalledTimes(1);
   expect(second).toHaveBeenCalledTimes(3);
-  expect(fetch.mock.calls[0][1].headers).toEqual({ 'X-YouDo-Account': '19' });
+  expect(fetch.mock.calls[0][1].headers).toEqual({ 'X-Todini-Account': '19' });
   const signal = fetch.mock.calls[2][1].signal;
   expect(signal.aborted).toBe(false);
   sockets[1].onmessage();

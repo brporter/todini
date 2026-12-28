@@ -3,8 +3,8 @@ import { browserOp, siteFetch, startBrowserReports } from './telemetry.js';
 import { appStorageKey, appPath } from './app-path.js';
 import { guestStorage, accountTransfers } from './workspaceStorage.js';
 
-const guestChoiceKey = appStorageKey('youdo.continue-as-guest');
-const offlineAccountKey = appStorageKey('youdo.offline-account');
+const guestChoiceKey = appStorageKey('todini.continue-as-guest');
+const offlineAccountKey = appStorageKey('todini.offline-account');
 function checkedOfflineAccount() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(offlineAccountKey));
@@ -24,7 +24,7 @@ function rememberOfflineAccount(result) {
     else { sessionStorage.removeItem(offlineAccountKey); }
   } catch { /* The signed-in cache is optional. */ }
 }
-const pendingSignInKey = appStorageKey('youdo.pending-sign-in');
+const pendingSignInKey = appStorageKey('todini.pending-sign-in');
 
 function validSession(result) {
   return Array.isArray(result?.providers) && (result.account === null ||
@@ -118,7 +118,7 @@ export function useSession() {
   }
 
   async function signOut(discardRunner) {
-    const response = await siteFetch(browserOp.LOGOUT, appPath('/auth/logout'), { method: 'POST', headers: { 'X-YouDo-Account': identity.account.id } });
+    const response = await siteFetch(browserOp.LOGOUT, appPath('/auth/logout'), { method: 'POST', headers: { 'X-Todini-Account': identity.account.id } });
     if (!response.ok) { throw new Error('Could not sign out. Try again.'); }
     await discardRunner?.discardPending();
     rememberOfflineAccount(null);

@@ -130,7 +130,7 @@ test('overdue reminders wait for the runner and show retryable storage errors',a
   render(<Root />);
   await waitFor(()=>expect(runner.wake).toHaveBeenCalled());
   act(()=>update({data:{...workspace,tasks:[overdue]}}));
-  await screen.findByText('Reminder status could not be saved. YouDo will retry.');
+  await screen.findByText('Reminder status could not be saved. Todini will retry.');
   expect(runner.enqueue).toHaveBeenCalledWith(expect.objectContaining({reminderClaim:0}),expect.anything(),expect.anything());
 });
 

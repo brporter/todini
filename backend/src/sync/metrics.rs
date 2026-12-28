@@ -19,7 +19,7 @@ type Counts = Mutex<BTreeMap<Key, Bucket>>;
 static COUNTS: OnceLock<Counts> = OnceLock::new();
 
 pub(crate) fn observe(template: &str, method: &str, status: u16, elapsed: Duration) {
-    if std::env::var("YOUDO_SYNC_METRICS").as_deref() == Ok("1") {
+    if std::env::var("TODINI_SYNC_METRICS").as_deref() == Ok("1") {
         record(
             COUNTS.get_or_init(Mutex::default),
             template,

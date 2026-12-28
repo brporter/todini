@@ -94,7 +94,7 @@ pub(super) async fn status(
     headers: HeaderMap,
 ) -> ResultStatus<Json<DeletionStatus>> {
     let raw = headers
-        .get("x-youdo-deletion-claim")
+        .get("x-todini-deletion-claim")
         .and_then(|value| value.to_str().ok())
         .filter(|value| value.len() == 43)
         .ok_or(NOT_FOUND)?;

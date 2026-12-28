@@ -2,7 +2,7 @@
 
 ## Summary
 
-The [original design](https://github.com/brporter/youdo/blob/1043460e4b9def2df168663b6bf5a488845397ed/docs/history/ios-app.md)
+The [original design](https://github.com/brporter/todini/blob/1043460e4b9def2df168663b6bf5a488845397ed/docs/history/ios-app.md)
 started with a task that survives relaunch without an account. Use the
 [FigCraft prototype](ios-app.figcraft) to review the intended experience.
 The prototype includes [unfinished sharing flows](../todo/ios-release.md).
@@ -10,14 +10,14 @@ The prototype includes [unfinished sharing flows](../todo/ios-release.md).
 ## Current app
 
 - The app targets iOS and iPadOS 18 or later
-  (`ios/YouDo.xcodeproj/project.pbxproj:245,286`). The relaunch test checks
-  that a new task appears once in Inbox (`ios/YouDoUITests/WorkspaceTests.swift:51-74`).
-- YouDo keeps device and account data in separate SQLite files
-  (`ios/YouDo/GuestStore.swift:9-24`). Data settings supports JSON backup
-  and import review (`ios/YouDo/DataSettings.swift:104-112,159-164`).
+  (`ios/Todini.xcodeproj/project.pbxproj:245,286`). The relaunch test checks
+  that a new task appears once in Inbox (`ios/TodiniUITests/WorkspaceTests.swift:51-74`).
+- Todini keeps device and account data in separate SQLite files
+  (`ios/Todini/GuestStore.swift:9-24`). Data settings supports JSON backup
+  and import review (`ios/Todini/DataSettings.swift:104-112,159-164`).
 - The app supports Apple, Google and Microsoft
-  (`ios/YouDo/ProviderSignIn.swift:26-54`). It uses [item sync](item-level-updates.md)
-  for account data (`ios/YouDo/SyncCoordinator.swift:130-155`).
+  (`ios/Todini/ProviderSignIn.swift:26-54`). It uses [item sync](item-level-updates.md)
+  for account data (`ios/Todini/SyncCoordinator.swift:130-155`).
   Follow the [test guide](../../TESTING.md#iphone-and-ipad) for setup.
 
 ## Prototype paths

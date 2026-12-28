@@ -37,10 +37,10 @@ async fn handshake(
         let id = headers
             .get(header::SEC_WEBSOCKET_PROTOCOL)
             .and_then(|value| value.to_str().ok())
-            .and_then(|value| value.strip_prefix("youdo."))
+            .and_then(|value| value.strip_prefix("todini."))
             .and_then(|id| id.parse::<i64>().ok())
             .ok_or(StatusCode::UNAUTHORIZED)?;
-        headers.insert("x-youdo-account", id.into());
+        headers.insert("x-todini-account", id.into());
     }
     auth::native::authenticate(State(auth), req, next).await
 }
@@ -53,7 +53,7 @@ async fn subscribe(pool: &PgPool, hub: Hub, account: i64) -> Result<Feed> {
         Some(sender) => sender.clone(),
         None => {
             let mut listener = PgListener::connect_with(pool).await?;
-            listener.listen("youdo_sync").await?;
+            listener.listen("todini_sync").await?;
             let (sender, registrations) = mpsc::channel(QUEUE_LIMIT);
             tokio::spawn(dispatch(listener, registrations));
             *active = Some(sender.clone());
@@ -121,7 +121,7 @@ async fn socket(
 ) -> Result<Response> {
     let feed = subscribe(&pool, hub, account.id).await?;
     Ok(ws
-        .protocols([format!("youdo.{}", account.id)])
+        .protocols([format!("todini.{}", account.id)])
         .max_message_size(128)
         .max_frame_size(128)
         .on_upgrade(move |socket| stream(socket, feed)))

@@ -41,7 +41,7 @@ test('ordinary completion replays the frozen request after a lost reply', async 
     const body = request.postData();
     expect(body.length).toBeLessThan(100);
     expect(Object.keys(JSON.parse(body))).toEqual(['completedAt']);
-    attempts.push({ key: headers['idempotency-key'], generation: headers['x-youdo-generation'], tag: headers['if-match'], body });
+    attempts.push({ key: headers['idempotency-key'], generation: headers['x-todini-generation'], tag: headers['if-match'], body });
     if (attempts.length === 1) {
       expect(headers['if-match']).toBe('"42"');
       const record = records.find(record => record.id === 't7');
@@ -101,7 +101,7 @@ test('an open list receives remote additions over socket and fallback', async ({
   await expect(page.locator('.task-row')).toHaveCount(2, { timeout: 3000 });
   await socket.close();
   await expect.poll(() => Boolean(pending)).toBe(true);
-  expect(pending.request().headers()['x-youdo-account']).toBe('7');
+  expect(pending.request().headers()['x-todini-account']).toBe('7');
   count++;
   await pending.fulfill({ status: 200 });
   await expect(page.locator('.task-row')).toHaveCount(3, { timeout: 3000 });

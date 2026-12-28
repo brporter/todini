@@ -10,7 +10,7 @@ async fn separate_site_and_api_access() {
     let app = app_router(
         auth::Auth {
             pool,
-            origin: "https://youdo.example".into(),
+            origin: "https://todini.example".into(),
             base_path: String::new(),
             development_login: false,
             providers: Arc::new(Vec::new()),
@@ -33,7 +33,7 @@ async fn separate_site_and_api_access() {
             Request::builder()
                 .method(Method::POST)
                 .uri("/auth/logout")
-                .header(header::ORIGIN, "https://youdo.example")
+                .header(header::ORIGIN, "https://todini.example")
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -89,7 +89,7 @@ async fn response_request_ids() {
     let app = app_router(
         auth::Auth {
             pool,
-            origin: "https://getyoudo.com".into(),
+            origin: "https://todini.app".into(),
             base_path: String::new(),
 
             development_login: false,
@@ -163,7 +163,7 @@ async fn only_item_sync(pool: PgPool) {
     let app = app_router(
         auth::Auth {
             pool,
-            origin: "https://youdo.example".into(),
+            origin: "https://todini.example".into(),
             base_path: String::new(),
             development_login: false,
             providers: Arc::new(Vec::new()),

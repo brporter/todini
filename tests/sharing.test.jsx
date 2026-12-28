@@ -83,7 +83,7 @@ test('a personal link survives sign-in, accepts once, and opens the received lis
   click('Accept invitation');
   await screen.findByRole('heading', { name:'Household' });
   expect(screen.queryByRole('button', {name:'List options'})).toBeNull();
-  expect(sessionStorage.getItem('youdo.list-invitation')).toBeNull();
+  expect(sessionStorage.getItem('todini.list-invitation')).toBeNull();
   click('Inbox');
   click('Household (shared list)');
   await screen.findByText('This list is empty.');

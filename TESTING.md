@@ -2,7 +2,7 @@
 
 ## Summary
 
-Run YouDo locally, test sign-in through HTTPS and reproduce the pull request
+Run Todini locally, test sign-in through HTTPS and reproduce the pull request
 checks. Run commands from the repository root. Use disposable data for all
 integration tests.
 
@@ -14,8 +14,8 @@ and the debug server on port 8080 (`.devcontainer/compose.yaml:9-32`).
 ```sh
 docker compose -f .devcontainer/compose.yaml up -d --wait db
 npm ci
-export DATABASE_URL=postgres://postgres:youdo-dev@127.0.0.1:5433/youdo
-YOUDO_DEV_LOGIN=1 YOUDO_BASE_URL=http://127.0.0.1:5173 cargo run --locked --manifest-path backend/Cargo.toml
+export DATABASE_URL=postgres://postgres:todini-dev@127.0.0.1:5433/todini
+TODINI_DEV_LOGIN=1 TODINI_BASE_URL=http://127.0.0.1:5173 cargo run --locked --manifest-path backend/Cargo.toml
 ```
 
 Run `npm run dev:debug` in another terminal. Open `http://127.0.0.1:5173/`
@@ -33,15 +33,15 @@ Stop both commands with Ctrl+C. Run
    Container** from `.devcontainer/devcontainer.json:1-20`. Mount the local
    checkout. Setup installs npm packages and fetches Rust dependencies.
 2. Attach `backend/Cargo.toml` if prompted. Enable the Node.js and JavaScript
-   Debugger plugins, install Chrome locally and debug **YouDo**. The compound
-   configuration starts both services (`.run/YouDo.run.xml:1-5`).
+   Debugger plugins, install Chrome locally and debug **Todini**. The compound
+   configuration starts both services (`.run/Todini.run.xml:1-5`).
 3. To trace sign-in, set breakpoints at `src/useSession.js:82` and
    `backend/src/auth.rs:250`. Reload and resume within eight seconds.
    If Chrome cannot connect, check port forwarding for 5173 and the
-   **YouDo backend** console.
+   **Todini backend** console.
 
 For a host session, start the local database and install npm packages as
-above, then debug **YouDo** directly.
+above, then debug **Todini** directly.
 
 ## HTTPS tunnel
 
@@ -51,30 +51,30 @@ accounts only. Local and tunnel modes reuse the same Compose database by
 default (`.devcontainer/compose.yaml:1-17,26-30`).
 
 Store [development credentials](docs/sign-in.md) in
-`~/.config/youdo-local/local-auth.env` or point `YOUDO_TUNNEL_AUTH_FILE`
+`~/.config/todini-local/local-auth.env` or point `TODINI_TUNNEL_AUTH_FILE`
 to another private file. The override disables developer login and maps
 port 8180 to Rust (`.devcontainer/compose.tunnel.yaml:1-14`).
 
 ```sh
-export YOUDO_TUNNEL_USER=brporter
+export TODINI_TUNNEL_USER=brporter
 export COMPOSE_FILE=.devcontainer/compose.yaml:.devcontainer/compose.tunnel.yaml
 # For Apple key signing, also run the next line without the leading #.
 # export COMPOSE_FILE="$COMPOSE_FILE:.devcontainer/compose.apple.yaml"
 docker compose up -d --wait
 docker compose exec workspace npm ci
-docker compose exec workspace npm run build -- --outDir backend/target/youdo-tunnel-web --emptyOutDir
+docker compose exec workspace npm run build -- --outDir backend/target/todini-tunnel-web --emptyOutDir
 docker compose exec workspace cargo run --locked --manifest-path backend/Cargo.toml
 ```
 
-Alternatively, debug **YouDo tunnel backend** inside the running workspace
+Alternatively, debug **Todini tunnel backend** inside the running workspace
 instead of the final command. Rebuild after frontend changes. Recreate the
 workspace after changing credentials.
 
 In a second terminal run `./scripts/dev-tunnel.sh brporter`. Open
-`https://local.getyoudo.com/brporter/`. The script checks readiness and
+`https://local.todini.app/brporter/`. The script checks readiness and
 forwards the VM socket to port 8180 (`scripts/dev-tunnel.sh:4-16,44-46`).
 Stop the tunnel and server with Ctrl+C. In the first terminal run
-`docker compose down` and `unset COMPOSE_FILE YOUDO_TUNNEL_USER`
+`docker compose down` and `unset COMPOSE_FILE TODINI_TUNNEL_USER`
 before returning to local mode.
 
 ## Browser checks
@@ -123,18 +123,18 @@ or pass a simulator UDID as the first argument. The script checks unit
 coverage before running UI tests (`scripts/test-ios.sh:18-35`). It requires
 100% line coverage across app Swift files (`scripts/check-ios-coverage.py:6-29`).
 
-Open [YouDo.xcodeproj](ios/YouDo.xcodeproj) for manual testing. Keep signing
+Open [Todini.xcodeproj](ios/Todini.xcodeproj) for manual testing. Keep signing
 enabled for Keychain access. Choose **Use on this device**, add a task to
 Today, quit and reopen. Verify it appears once in Inbox
-(`ios/YouDoUITests/WorkspaceTests.swift:55-79`). The guest store encrypts
-the task data (`ios/YouDo/GuestStore.swift:53-62`).
+(`ios/TodiniUITests/WorkspaceTests.swift:55-79`). The guest store encrypts
+the task data (`ios/Todini/GuestStore.swift:53-62`).
 
 Select Inbox, quit and reopen the app. Confirm it opens Inbox
-(`ios/YouDoUITests/WorkspaceTests.swift:82-98`). Repeat with a custom list.
+(`ios/TodiniUITests/WorkspaceTests.swift:82-98`). Repeat with a custom list.
 Search should leave the last list intact.
 
 Debug starts without an account server. Release defaults to
-`https://getyoudo.com` (`ios/YouDo/WorkspaceModel.swift:52-74`).
+`https://todini.app` (`ios/Todini/WorkspaceModel.swift:52-74`).
 Follow [provider tests](docs/sign-in.md#cross-device-tests) to connect
 Debug. Test offline edits, competing edits, session expiry and guest
 transfer. Interrupt deletion after the server commits and check recovery
@@ -146,8 +146,8 @@ After installing the browser dependencies, run the packaged app against a
 temporary database (`scripts/smoke-image.sh:13-38`).
 
 ```sh
-docker build --platform linux/amd64 -t youdo:release .
-bash scripts/smoke-image.sh youdo:release
+docker build --platform linux/amd64 -t todini:release .
+bash scripts/smoke-image.sh todini:release
 ```
 
 Wait for **Verify** before merging. GitHub checks commit signatures,

@@ -72,7 +72,7 @@ impl Signup {
 
 impl Metrics {
     pub(super) fn new(provider: &SdkMeterProvider, signup: Arc<Signup>) -> Self {
-        let meter = provider.meter("youdo");
+        let meter = provider.meter("todini");
         let counter = |name| meter.u64_counter(name).build();
         let time = |name| {
             meter
@@ -90,31 +90,31 @@ impl Metrics {
         };
         let cache = signup.clone();
         let metrics = Self {
-            operations: counter("youdo_operations"),
-            committed: counter("youdo_mutations_committed"),
-            items: counter("youdo_operation_items"),
-            processing: time("youdo_operation_duration"),
-            processing_phase: time("youdo_operation_phase_duration"),
+            operations: counter("todini_operations"),
+            committed: counter("todini_mutations_committed"),
+            items: counter("todini_operation_items"),
+            processing: time("todini_operation_duration"),
+            processing_phase: time("todini_operation_phase_duration"),
             // Offline edits may spend hours in the queue.
             experience: meter
-                .f64_histogram("youdo_browser_duration")
+                .f64_histogram("todini_browser_duration")
                 .with_unit("s")
                 .with_boundaries([SECONDS, &[60., 300., 1800., 3600., 21600., 86400.]].concat())
                 .build(),
-            interactions: counter("youdo_browser_interactions"),
-            requests: counter("youdo_http_requests"),
-            duration: time("youdo_http_duration"),
-            cancelled: counter("youdo_http_cancelled"),
-            request_body: bytes("youdo_http_request_body"),
-            response_body: bytes("youdo_http_response_body"),
-            unmeasured: counter("youdo_http_body_unmeasured"),
-            phase: time("youdo_phase_duration"),
+            interactions: counter("todini_browser_interactions"),
+            requests: counter("todini_http_requests"),
+            duration: time("todini_http_duration"),
+            cancelled: counter("todini_http_cancelled"),
+            request_body: bytes("todini_http_request_body"),
+            response_body: bytes("todini_http_response_body"),
+            unmeasured: counter("todini_http_body_unmeasured"),
+            phase: time("todini_phase_duration"),
             mail: MailCounters::new(&meter),
-            attempts: counter("youdo_browser_attempts"),
-            results: counter("youdo_browser_results"),
-            batches: counter("youdo_browser_batches"),
+            attempts: counter("todini_browser_attempts"),
+            results: counter("todini_browser_results"),
+            batches: counter("todini_browser_batches"),
             _signups: meter
-                .u64_observable_counter("youdo_account_signups")
+                .u64_observable_counter("todini_account_signups")
                 .with_callback(move |observer| {
                     if let Some((total, read)) = *cache.0.lock().expect("signup cache")
                         && unix_seconds().saturating_sub(read) <= SIGNUP_STALE
@@ -124,7 +124,7 @@ impl Metrics {
                 })
                 .build(),
             _refresh: meter
-                .u64_observable_gauge("youdo_signup_refresh")
+                .u64_observable_gauge("todini_signup_refresh")
                 .with_unit("s")
                 .with_callback(move |observer| {
                     if let Some((_, read)) = *signup.0.lock().expect("signup cache") {
@@ -133,7 +133,7 @@ impl Metrics {
                 })
                 .build(),
             _heartbeat: meter
-                .u64_observable_gauge("youdo_telemetry_heartbeat")
+                .u64_observable_gauge("todini_telemetry_heartbeat")
                 .with_unit("s")
                 .with_callback(|observer| observer.observe(unix_seconds(), &[]))
                 .build(),

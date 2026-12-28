@@ -47,7 +47,7 @@ async function measureWorkspace(page, signedIn, width, view) {
   await expect(page.locator('.brand img')).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.brand img')).toHaveJSProperty('complete', true);
   expect(await page.locator('.brand img').evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
-  await expect(brand).toHaveText('YouDo');
+  await expect(brand).toHaveText('Todini');
   await expect(brand).toBeInViewport({ ratio: 1 });
   await expect(account).toBeInViewport({ ratio: 1 });
   const header = page.locator('.workspace-header');
@@ -80,7 +80,7 @@ for (const width of [320, 390, 768, 1440]) {
       tasks: [createTask({ title: 'Groceries', listId: 'home', selectedDate: '2030-01-10' })],
     };
     await page.addInitScript(data => {
-      localStorage.setItem('youdo.workspace.guest.v1', JSON.stringify(data));
+      localStorage.setItem('todini.workspace.guest.v1', JSON.stringify(data));
     }, workspace);
     let signedIn = false;
     await page.route('**/api/session', route => route.fulfill({ json: { account: signedIn ? { id: '7' } : null, providers: [] } }));
@@ -128,7 +128,7 @@ test('mobile sign-out swaps the toolbar button in place and opens sign-in again'
   await page.getByRole('button', { name: 'Sign Out' }).click();
   expect(await measureWorkspace(page, false, 390, 'Today')).toEqual(signedIn);
   await page.getByRole('button', { name: 'Sign In' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Sign in to YouDo' });
+  const dialog = page.getByRole('dialog', { name: 'Sign in to Todini' });
   const provider = await dialog.getByRole('link', { name: 'Sign in with Google' }).boundingBox();
   const guest = await dialog.getByRole('button', { name: 'Continue without signing in' }).boundingBox();
   expect(guest.x).toBe(provider.x);

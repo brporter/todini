@@ -1,4 +1,4 @@
-import logo from './youdo.svg';
+import logo from './todini.svg';
 import { guestStorage } from './workspaceStorage.js';
 import { pendingDeletion } from './deletion';
 import { useReminders } from './useReminders';
@@ -282,7 +282,7 @@ function App({ storage, session }) {
       for (const task of data.tasks.filter(due)) {
         const after = updateTask(data, task.id, { reminderDelivered: true });
         void itemRunner.current.enqueue({ type: 'edit', kind: 'task', id: task.id, reminderClaim: task.reminder }, data, after).catch(() => {
-          setFailure({ location: 'reminder', message: 'Reminder status could not be saved. YouDo will retry.' });
+          setFailure({ location: 'reminder', message: 'Reminder status could not be saved. Todini will retry.' });
         });
       }
       return;
@@ -304,7 +304,7 @@ function App({ storage, session }) {
         }) }, after: updated,
       } : entry);
       setFailure(previous => previous?.location === 'reminder' ? null : previous);
-    } catch { setFailure({ location: 'reminder', message: 'Reminder status could not be saved. YouDo will retry.' }); }
+    } catch { setFailure({ location: 'reminder', message: 'Reminder status could not be saved. Todini will retry.' }); }
   }, [clock, data, session.account]);
 
   useLayoutEffect(() => {
@@ -527,7 +527,7 @@ function App({ storage, session }) {
   }}>
     <header className="workspace-header">
       <button className="button secondary lists-toggle" onClick={() => setDrawer(true)}><Icon name="list" size={17} />Lists</button>
-      <div className="brand"><img src={logo} width="34" height="34" alt="" /><span>YouDo</span></div>
+      <div className="brand"><img src={logo} width="34" height="34" alt="" /><span>Todini</span></div>
     </header>
     <aside className="sidebar"><Sidebar {...sidebarProps} /></aside>
     <div className="list-column">

@@ -2,7 +2,7 @@
 
 ## Summary
 
-The [original design](https://github.com/brporter/youdo/blob/1043460e4b9def2df168663b6bf5a488845397ed/docs/history/item-level-updates.md)
+The [original design](https://github.com/brporter/todini/blob/1043460e4b9def2df168663b6bf5a488845397ed/docs/history/item-level-updates.md)
 aimed to let users complete one task without transferring every other task.
 The browser and iOS now use item sync. Follow the [operations guide](../../deploy/vm/ITEM-SYNC.md)
 for upgrades, recovery and measurements.
@@ -22,7 +22,7 @@ generation. It saves pages so later edits cannot change a read in progress
   with `PATCH` and the quoted version in `If-Match`. Only tasks support
   direct deletion (`backend/src/sync/write.rs:247-290`, `backend/src/sync/mod.rs:87-107`).
 - Send a UUID in `Idempotency-Key` and the workspace generation in
-  `X-YouDo-Generation`. Retry the same request with the same key.
+  `X-Todini-Generation`. Retry the same request with the same key.
   Changing the body or version can produce `idempotency_mismatch`
   (`backend/src/sync/write.rs:70-126`).
 - For a competing edit, open **Data settings**. Export a copy before

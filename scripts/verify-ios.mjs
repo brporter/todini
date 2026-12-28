@@ -19,7 +19,7 @@ function readResults(directory, name) {
 }
 
 function testCommit(sha) {
-  const directory = mkdtempSync(join(tmpdir(), 'youdo-ios-'));
+  const directory = mkdtempSync(join(tmpdir(), 'todini-ios-'));
   const checkout = join(directory, 'source');
   run('git', 'worktree', 'add', '--detach', checkout, sha);
 
@@ -28,19 +28,19 @@ function testCommit(sha) {
     const { HOME, PATH, USER, DEVELOPER_DIR } = process.env;
     execFileSync('bash', ['scripts/test-ios.sh'], {
       cwd: checkout, stdio: 'inherit',
-      env: { HOME, PATH, USER, DEVELOPER_DIR, TMPDIR: directory, YOUDO_IOS_RESULTS: directory },
+      env: { HOME, PATH, USER, DEVELOPER_DIR, TMPDIR: directory, TODINI_IOS_RESULTS: directory },
     });
     if (run('git', '-C', checkout, 'rev-parse', 'HEAD') !== sha ||
         run('git', '-C', checkout, 'status', '--porcelain')) {
       throw new Error('The test checkout changed.');
     }
 
-    const unit = readResults(directory, 'YouDo');
-    const ui = readResults(directory, 'YouDoUI');
+    const unit = readResults(directory, 'Todini');
+    const ui = readResults(directory, 'TodiniUI');
     const { modelName, osVersion } = ui.devicesAndConfigurations[0].device;
     const xcode = run('xcodebuild', '-version').split('\n')[0];
     return [
-      'YouDo iOS verification v1',
+      'Todini iOS verification v1',
       xcode, `${modelName}, iOS ${osVersion}`,
       `Unit tests: ${unit.passedTests} passed`,
       `UI tests: ${ui.passedTests} passed`,
@@ -64,7 +64,7 @@ console.log(summary);
 
 if (!local) {
   // Sign the tag and its target together. Never replace another tester's receipt.
-  const tag = 'youdo-ios/' + sha;
+  const tag = 'todini-ios/' + sha;
   const remote = run('git', 'ls-remote', '--heads', 'origin');
   if (!remote.split('\n').some(line => line.startsWith(sha + '\t'))) {
     throw new Error('Push the commit to a branch on origin before reporting.');

@@ -41,7 +41,7 @@ async fn validate_dense_insert(pool: PgPool) {
             &[
                 ("content-type", "application/json"),
                 ("idempotency-key", "no-uuid"),
-                ("x-youdo-generation", GEN),
+                ("x-todini-generation", GEN),
                 ("if-match", "\"5\""),
             ],
             "{}",
@@ -59,7 +59,7 @@ async fn validate_dense_insert(pool: PgPool) {
         .await;
     let headers = [
         ("idempotency-key", KEY),
-        ("x-youdo-generation", GEN),
+        ("x-todini-generation", GEN),
         ("if-match", "\"5\""),
     ];
     assert_eq!(
@@ -76,7 +76,7 @@ async fn validate_dense_insert(pool: PgPool) {
             &[
                 ("content-type", "application/json"),
                 ("idempotency-key", KEY),
-                ("x-youdo-generation", GEN),
+                ("x-todini-generation", GEN),
                 ("if-match", "\"5\""),
             ],
             "x".repeat(WORKSPACE_LIMIT + 1),
@@ -269,7 +269,7 @@ async fn validate_dense_insert(pool: PgPool) {
                 &[
                     ("content-type", "application/json"),
                     ("idempotency-key", key),
-                    ("x-youdo-generation", generation),
+                    ("x-todini-generation", generation),
                     ("if-match", "\"5\""),
                 ],
                 "{}",

@@ -5,7 +5,7 @@ use jsonwebtoken::{
 };
 use serde_json::Value;
 
-const SIGN_IN: &str = "YouDo.SignIn";
+const SIGN_IN: &str = "Todini.SignIn";
 
 // Microsoft assigns different subjects to the web client and the protected API.
 // The verified tenant issuer and object ID identify one user across both.
@@ -42,7 +42,7 @@ impl Provider {
             .map_err(|_| "invalid Microsoft access token")?
             .claims;
 
-        // Only a delegated user grant to this client can create a YouDo session.
+        // Only a delegated user grant to this client can create a Todini session.
         if claims["ver"] != "2.0"
             || claims["aud"] != api.as_str()
             || claims["azp"] != client.as_str()

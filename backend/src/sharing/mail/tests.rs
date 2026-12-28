@@ -3,13 +3,13 @@ use axum::{Json, Router, http::HeaderMap, routing::post};
 
 #[tokio::test]
 async fn consistent_invitations() {
-    let sender = Some("info@getyoudo.com".to_owned());
+    let sender = Some("info@todini.app".to_owned());
     let key = Some("example-key".to_owned());
     assert!(Mailer::configured("unknown", sender.clone(), key.clone(), None).is_none());
     assert!(Mailer::configured("resend", Some(" ".into()), None, key.clone()).is_none());
     assert!(Mailer::configured("smtp2go", sender.clone(), Some(String::new()), None).is_none());
 
-    let url = "https://getyoudo.com/#invite=test";
+    let url = "https://todini.app/#invite=test";
     let email = InvitationEmail::new("Jess’s <Travel> & Food", url);
     assert!(email.html.contains("Jess’s &lt;Travel&gt; &amp; Food"));
     assert!(email.html.contains(&format!("href=\"{url}\"")));
@@ -20,7 +20,7 @@ async fn consistent_invitations() {
             "/resend",
             post(|headers: HeaderMap, Json(body): Json<Value>| async move {
                 assert_eq!(headers["authorization"], "Bearer example-key");
-                assert_eq!(body["from"], "info@getyoudo.com");
+                assert_eq!(body["from"], "info@todini.app");
                 assert_eq!(body["to"], json!(["guest@example.com"]));
                 assert!(body["html"].as_str().unwrap().contains(">Join list</a>"));
                 assert!(body["text"].as_str().unwrap().contains("#invite=test"));
@@ -31,7 +31,7 @@ async fn consistent_invitations() {
             "/smtp2go",
             post(|headers: HeaderMap, Json(body): Json<Value>| async move {
                 assert_eq!(headers["x-smtp2go-api-key"], "example-key");
-                assert_eq!(body["sender"], "info@getyoudo.com");
+                assert_eq!(body["sender"], "info@todini.app");
                 assert!(
                     body["html_body"]
                         .as_str()
