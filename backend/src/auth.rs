@@ -21,8 +21,8 @@ use sqlx::PgPool;
 
 use crate::{oidc::Provider, telemetry, unavailable};
 
-const SESSION: &str = "__Host-youdo-session";
-const ATTEMPT: &str = "__Host-youdo-login";
+const SESSION: &str = "__Host-todini-session";
+const ATTEMPT: &str = "__Host-todini-login";
 
 #[derive(Clone)]
 pub struct Auth {
@@ -214,7 +214,7 @@ pub fn check_origin(headers: &HeaderMap, expected: &str) -> ResultStatus<()> {
 fn check_account(headers: &HeaderMap, account: &Account) -> ResultStatus<()> {
     let expected = account.id.to_string();
     if headers
-        .get("x-youdo-account")
+        .get("x-todini-account")
         .and_then(|value| value.to_str().ok())
         != Some(expected.as_str())
     {
@@ -586,7 +586,7 @@ async fn development_sign_in(
     let token = auth
         .session(
             "development",
-            "youdo-local",
+            "todini-local",
             "developer",
             jar.get(SESSION).map(Cookie::value),
             None,
@@ -627,14 +627,14 @@ pub fn routes(auth: Auth) -> Router {
         .merge(authenticated)
         .route(
             "/auth/link/complete",
-            get(|| async { "Return to YouDo to review your sign-in methods." }),
+            get(|| async { "Return to Todini to review your sign-in methods." }),
         )
         .route("/auth/link/{id}", get(links::begin))
         .route("/api/v1/account-deletions/{id}", get(deletion::status))
         .route("/auth/delete/{id}", get(deletion::begin))
         .route(
             "/auth/delete/complete",
-            get(|| async { "Return to YouDo to check your account deletion request." }),
+            get(|| async { "Return to Todini to check your account deletion request." }),
         )
         .route("/api/session", get(session_info))
         .route("/auth/logout", post(logout))

@@ -3,7 +3,7 @@ use ring::signature::{ECDSA_P256_SHA256_FIXED, KeyPair, UnparsedPublicKey};
 use std::sync::Arc;
 
 fn load(pem: &str, app: &str) -> OidcResult<Signer> {
-    let path = std::env::temp_dir().join(format!("youdo-apple-{}-{}.p8", std::process::id(), app));
+    let path = std::env::temp_dir().join(format!("todini-apple-{}-{}.p8", std::process::id(), app));
     fs::File::create_new(&path).unwrap();
     fs::write(&path, pem).unwrap();
     let signer = Signer::load(

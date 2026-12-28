@@ -34,8 +34,8 @@ pub(super) struct MailCounters {
 impl MailCounters {
     pub(super) fn new(meter: &Meter) -> Self {
         let counters = Self {
-            attempts: meter.u64_counter("youdo_mail_attempts").build(),
-            results: meter.u64_counter("youdo_mail_results").build(),
+            attempts: meter.u64_counter("todini_mail_attempts").build(),
+            results: meter.u64_counter("todini_mail_results").build(),
         };
 
         // Seed the four series per provider before its first send.

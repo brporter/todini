@@ -3,7 +3,7 @@ set -euo pipefail
 
 sha=${1:?Supply the pull request head commit}
 [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || exit 1
-tag="youdo-ios/$sha"
+tag="todini-ios/$sha"
 directory=$(mktemp -d)
 trap 'rm -f "$directory/signers" "$directory/tag"; rmdir "$directory"' EXIT
 printf '%s\n' "${IOS_SIGNERS:?Configure the approved SSH public keys}" > "$directory/signers"
@@ -26,7 +26,7 @@ awk -v sha="$sha" -v tag="$tag" '
     NR == 3 && $0 != "tag " tag { exit 1 }
     NR == 4 && !/^tagger / { exit 1 }
     NR == 5 && $0 != "" { exit 1 }
-    NR == 6 && $0 != "YouDo iOS verification v1" { exit 1 }
+    NR == 6 && $0 != "Todini iOS verification v1" { exit 1 }
     NR == 7 && !/^Xcode [0-9.]+$/ { exit 1 }
     NR == 8 && !/^.+, iOS [0-9.]+$/ { exit 1 }
     NR == 9 && !/^Unit tests: [1-9][0-9]* passed$/ { exit 1 }

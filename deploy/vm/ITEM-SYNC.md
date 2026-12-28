@@ -45,7 +45,7 @@ The server opens it on first subscription (`backend/src/sync/live.rs:48-64`).
 
 Forward WebSocket upgrades at `/api/v2/live`. Preserve `Origin`, cookies
 and `Sec-WebSocket-Protocol` for browsers and `Authorization` and
-`X-YouDo-Account` for native clients (`backend/src/sync/live.rs:29-45`).
+`X-Todini-Account` for native clients (`backend/src/sync/live.rs:29-45`).
 Allow more than 25 seconds of idle time on the socket and `GET /api/v2/wait`.
 Preserve the developer prefix in public URLs when using a tunnel.
 
@@ -65,8 +65,8 @@ to create databases. Run `./scripts/rehearse-item-sync.sh`. This runs
 sync tests serially, including ignored tests (`scripts/rehearse-item-sync.sh:1-5`).
 
 For each benchmark, supply a fresh empty account on a loopback server.
-Set `YOUDO_BENCH_URL`, `YOUDO_BENCH_ACCOUNT` and a native session token in
-`YOUDO_BENCH_TOKEN`. The arguments specify lists and tasks per list.
+Set `TODINI_BENCH_URL`, `TODINI_BENCH_ACCOUNT` and a native session token in
+`TODINI_BENCH_TOKEN`. The arguments specify lists and tasks per list.
 The script measures 100 edits after 20 warm-ups
 (`scripts/item-sync-benchmark.mjs:6-21,79-100`).
 
@@ -76,5 +76,5 @@ node scripts/item-sync-benchmark.mjs 100 100
 node scripts/item-sync-benchmark.mjs 1 10000
 ```
 
-Set `YOUDO_SYNC_METRICS=1` for request counts and duration buckets on
+Set `TODINI_SYNC_METRICS=1` for request counts and duration buckets on
 standard error (`backend/src/sync/metrics.rs:21-46,71-82`).

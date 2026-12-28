@@ -61,7 +61,7 @@ pub(super) fn attribution(context: &Context, elapsed: Duration) {
         .expect("trace clock");
     let gap = elapsed.saturating_sub(state.covered);
     context.span().set_attribute(KeyValue::new(
-        "youdo.unattributed_ms",
+        "todini.unattributed_ms",
         gap.as_secs_f64() * 1000.0,
     ));
 }
@@ -73,8 +73,8 @@ struct Totals {
     elapsed: Duration,
 }
 
-const ITEM_COUNT: &str = "youdo.item_count";
-const QUERY_COUNT: &str = "youdo.query_count";
+const ITEM_COUNT: &str = "todini.item_count";
+const QUERY_COUNT: &str = "todini.query_count";
 
 type Queries = Arc<Mutex<BTreeMap<&'static str, Totals>>>;
 
@@ -109,8 +109,8 @@ pub(crate) async fn bulk<T, E>(
                 *query,
                 vec![
                     KeyValue::new(QUERY_COUNT, total.calls),
-                    KeyValue::new("youdo.query_errors", total.errors),
-                    KeyValue::new("youdo.duration_ms", total.elapsed.as_secs_f64() * 1000.0),
+                    KeyValue::new("todini.query_errors", total.errors),
+                    KeyValue::new("todini.duration_ms", total.elapsed.as_secs_f64() * 1000.0),
                 ],
             );
         }
@@ -181,7 +181,7 @@ pub(crate) fn local<T>(name: &'static str, work: impl FnOnce() -> T) -> T {
 pub(crate) fn outcome(value: &'static str) {
     Context::current()
         .span()
-        .set_attribute(KeyValue::new("youdo.outcome", value));
+        .set_attribute(KeyValue::new("todini.outcome", value));
 }
 
 async fn phase<T, E>(
@@ -264,7 +264,7 @@ impl Phase {
         if matches!(result, PhaseResult::Error) {
             self.context
                 .span()
-                .set_attribute(KeyValue::new("youdo.outcome", "error"));
+                .set_attribute(KeyValue::new("todini.outcome", "error"));
             if self.kind == SpanKind::Client {
                 self.context
                     .span()

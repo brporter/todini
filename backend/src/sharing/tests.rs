@@ -62,11 +62,11 @@ async fn share_and_revoke(pool: PgPool) {
     let server = tokio::spawn(async move { axum::serve(listener, mail).await.unwrap() });
     let s = Sharing {
         pool: pool.clone(),
-        public_base: "https://youdo.example/brporter".into(),
+        public_base: "https://todini.example/brporter".into(),
         mailer: Some({
             let mut mailer = Mailer::configured(
                 "smtp2go",
-                Some("info@getyoudo.com".into()),
+                Some("info@todini.app".into()),
                 Some("test".into()),
                 None,
             )

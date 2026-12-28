@@ -1,7 +1,7 @@
 import { httpStatus } from '../http.js';
 import { appStorageKey } from '../app-path.js';
 
-export const storeName = appStorageKey('youdo.sync-v2');
+export const storeName = appStorageKey('todini.sync-v2');
 const stores = ['scopes', 'entities', 'metadata', 'actions', 'staging'];
 
 function result(request) {

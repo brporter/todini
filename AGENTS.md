@@ -117,6 +117,6 @@ run `node scripts/verify-ios.mjs` on a trusted Mac. Follow the
 Closing an unmerged PR does not publish anything.
 
 After a verified pull request merges into main, CI publishes
-`ghcr.io/brporter/youdo` with the merge commit tag. CI updates `latest`
+`ghcr.io/brporter/todini` with the merge commit tag. CI updates `latest`
 only if main still points to that commit. Use the digest in the workflow
 summary for a reproducible release (`.github/workflows/image.yml:40-55`).

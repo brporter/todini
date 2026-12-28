@@ -58,9 +58,9 @@ export function useReminders(scope, reminders, open) {
     for (const [tag, task] of wanted) {
       if (!alerts.current.has(tag)) {
         try {
-          alerts.current.set(tag, new Notification('YouDo', { body: 'A task reminder is due.', tag }));
+          alerts.current.set(tag, new Notification('Todini', { body: 'A task reminder is due.', tag }));
         } catch {
-          setMessage('This browser only supports reminders inside YouDo.');
+          setMessage('This browser only supports reminders inside Todini.');
           return;
         }
       }

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 const [team, keyId, servicesId, keyPath] = process.argv.slice(2);
 const identifier = /^[A-Z0-9]{10}$/;
-const bundle = 'com.getyoudo.ios';
+const bundle = 'app.todini.ios';
 if (!identifier.test(team) || !identifier.test(keyId) || !/^[\w.-]+$/.test(servicesId ?? '') || servicesId === bundle || !keyPath) {
   throw new Error('Supply the Apple team ID, key ID, web Services ID and private key path.');
 }
@@ -28,12 +28,12 @@ function secret(subject) {
   return data + '.' + signature.toString('base64url');
 }
 
-const file = join(homedir(), '.config', 'youdo-local', 'apple-' + now + '.env');
+const file = join(homedir(), '.config', 'todini-local', 'apple-' + now + '.env');
 writeFileSync(file, [
-  'YOUDO_APPLE_CLIENT_ID=' + servicesId,
-  'YOUDO_APPLE_CLIENT_SECRET=' + secret(servicesId),
-  'YOUDO_APPLE_IOS_CLIENT_ID=' + bundle,
-  'YOUDO_APPLE_IOS_CLIENT_SECRET=' + secret(bundle),
+  'TODINI_APPLE_CLIENT_ID=' + servicesId,
+  'TODINI_APPLE_CLIENT_SECRET=' + secret(servicesId),
+  'TODINI_APPLE_IOS_CLIENT_ID=' + bundle,
+  'TODINI_APPLE_IOS_CLIENT_SECRET=' + secret(bundle),
   '',
 ].join('\n'), { flag: 'wx', mode: 0o600 });
 console.log('Saved', file, '— rotate before', new Date((now + lifetime) * 1000).toISOString());

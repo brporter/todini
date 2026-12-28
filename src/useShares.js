@@ -5,7 +5,7 @@ import { appStorageKey, appPath } from './app-path.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { pruneShares } from './sync/store.js';
 
-const invitationKey = appStorageKey('youdo.list-invitation');
+const invitationKey = appStorageKey('todini.list-invitation');
 export function pendingInvitation() {
   const token = /^#invite=([A-Za-z0-9_-]{43})$/.exec(location.hash)?.[1];
   try {
@@ -20,7 +20,7 @@ export function pendingInvitation() {
 export async function shareRequest(account, path, method, body) {
   const response = await siteFetch(browserOp.SHARES, appPath('/api/shares' + path), {
     method, cache: 'no-store', signal: AbortSignal.timeout(15000),
-    headers: { 'X-YouDo-Account': account, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    headers: { 'X-Todini-Account': account, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
   if (!response.ok) {
     const messages = {
@@ -45,7 +45,7 @@ export function useShares(account) {
   const refresh = useCallback(async () => {
     const request = ++sequence.current;
     try {
-      const headers = { 'X-YouDo-Account': account };
+      const headers = { 'X-Todini-Account': account };
       if (catalog.current.etag) { headers['If-None-Match'] = catalog.current.etag; }
       const response = await siteFetch(browserOp.SHARE_CATALOG, appPath('/api/v2/shares'), { headers, cache: 'no-store', redirect: 'error' });
       if (response.status === httpStatus.notModified) {

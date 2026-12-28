@@ -172,7 +172,7 @@ async fn independent_trace_roots() {
         .iter()
         .flat_map(|r| r.scope_metrics())
         .flat_map(|s| s.metrics())
-        .find(|m| m.name() == "youdo_http_request_body")
+        .find(|m| m.name() == "todini_http_request_body")
         .unwrap();
     assert_eq!(metric.unit(), "By");
     assert!(matches!(metric.data(), AggregatedMetrics::U64(_)));
@@ -376,22 +376,22 @@ async fn trace_unknown_bodies() {
         .unwrap();
     let spans = exporter.get_finished_spans().unwrap();
     assert!(spans.iter().any(|span| span.name == "GET /api/empty"
-        && attr(span, "youdo.request_size_source") == Some(&Value::from("exact_hint"))
+        && attr(span, "todini.request_size_source") == Some(&Value::from("exact_hint"))
         && attr(span, "http.request.body.size").is_none()));
     let root = spans
         .iter()
         .find(|span| span.name == "POST /api/v2/commands")
         .unwrap();
     assert_eq!(
-        attr(root, "youdo.operation"),
+        attr(root, "todini.operation"),
         Some(&Value::from("task_move"))
     );
     assert_eq!(
-        attr(root, "youdo.request_size_source"),
+        attr(root, "todini.request_size_source"),
         Some(&Value::from("unknown"))
     );
     assert_eq!(
-        attr(root, "youdo.response_size_source"),
+        attr(root, "todini.response_size_source"),
         Some(&Value::from("unknown"))
     );
     let head = spans
@@ -454,7 +454,7 @@ pub(crate) async fn mail_counts(
         .flat_map(|scope| scope.metrics())
         .filter_map(|metric| match (metric.name(), metric.data()) {
             (
-                "youdo_mail_attempts" | "youdo_mail_results",
+                "todini_mail_attempts" | "todini_mail_results",
                 AggregatedMetrics::U64(MetricData::Sum(sum)),
             ) => Some(sum),
             _ => None,
@@ -515,15 +515,15 @@ async fn activity_follows_commit() {
     assert!(
         spans
             .iter()
-            .any(|span| attr(span, "youdo.action") == Some(&Value::from("task_reorder")))
+            .any(|span| attr(span, "todini.action") == Some(&Value::from("task_reorder")))
     );
     let reports = metric_export.get_finished_metrics().unwrap();
     for name in [
-        "youdo_operations",
-        "youdo_mutations_committed",
-        "youdo_operation_items",
-        "youdo_operation_duration",
-        "youdo_operation_phase_duration",
+        "todini_operations",
+        "todini_mutations_committed",
+        "todini_operation_items",
+        "todini_operation_duration",
+        "todini_operation_phase_duration",
     ] {
         assert!(
             reports
@@ -564,7 +564,7 @@ async fn catalog_spans(pool: sqlx::PgPool) {
     let (telemetry, _provider, exporter, _meters, _) = signals();
     let routes = crate::sync::routes(crate::auth::Auth {
         pool,
-        origin: "https://youdo.example".into(),
+        origin: "https://todini.example".into(),
         base_path: String::new(),
         development_login: false,
         providers: Arc::default(),
@@ -574,7 +574,7 @@ async fn catalog_spans(pool: sqlx::PgPool) {
     for status in [StatusCode::OK, StatusCode::NOT_MODIFIED] {
         let mut req = Request::get("/api/v2/shares")
             .header("authorization", format!("Bearer {TOKEN}"))
-            .header("x-youdo-account", actor);
+            .header("x-todini-account", actor);
         if let Some(previous) = tag {
             req = req.header("if-none-match", previous);
         }
@@ -612,8 +612,8 @@ async fn catalog_spans(pool: sqlx::PgPool) {
         }
         assert_eq!(children, expected);
         let query = spans.iter().find(|s| s.name == "db.share.catalog").unwrap();
-        assert_eq!(attr(query, "youdo.item_count"), Some(&Value::I64(0)));
-        assert_eq!(attr(query, "youdo.query_count"), Some(&Value::I64(1)));
+        assert_eq!(attr(query, "todini.item_count"), Some(&Value::I64(0)));
+        assert_eq!(attr(query, "todini.query_count"), Some(&Value::I64(1)));
         assert!(!format!("{spans:?}").contains(TOKEN));
         exporter.reset();
     }
@@ -634,7 +634,7 @@ pub(crate) fn trace_app(auth: crate::auth::Auth) -> (Router, impl Fn(&str, &[&st
         let spans = exporter.get_finished_spans().unwrap();
         let matched = spans.iter().any(|root| {
             root.name == route
-                && attr(root, "youdo.unattributed_ms").is_some()
+                && attr(root, "todini.unattributed_ms").is_some()
                 && expected.iter().all(|name| {
                     spans.iter().any(|child| {
                         child.span_context.trace_id() == root.span_context.trace_id()
@@ -663,8 +663,8 @@ async fn bulk_counts_queries() {
     .unwrap();
     let spans = exporter.get_finished_spans().unwrap();
     assert_eq!(spans.len(), 1);
-    assert_eq!(attr(&spans[0], "youdo.item_count"), Some(&Value::I64(3)));
-    assert_eq!(attr(&spans[0], "youdo.query_count"), Some(&Value::I64(6)));
+    assert_eq!(attr(&spans[0], "todini.item_count"), Some(&Value::I64(3)));
+    assert_eq!(attr(&spans[0], "todini.query_count"), Some(&Value::I64(6)));
     assert_eq!(spans[0].events.len(), 2);
     assert_eq!(spans[0].events[0].name, "db.item.upsert");
 }
@@ -689,7 +689,7 @@ async fn overlapping_child_times() {
     .unwrap();
     let spans = exporter.get_finished_spans().unwrap();
     let parent = spans.iter().find(|s| s.name == "parent").unwrap();
-    let Some(Value::F64(gap)) = attr(parent, "youdo.unattributed_ms") else {
+    let Some(Value::F64(gap)) = attr(parent, "todini.unattributed_ms") else {
         panic!("missing unattributed time");
     };
     let elapsed = parent

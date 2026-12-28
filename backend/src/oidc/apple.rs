@@ -62,16 +62,16 @@ impl Signer {
             return Ok(None);
         }
 
-        let team = identifier(team, "missing or invalid YOUDO_APPLE_TEAM_ID")?;
-        let kid = identifier(kid, "missing or invalid YOUDO_APPLE_KEY_ID")?;
-        let path = path.ok_or("missing YOUDO_APPLE_PRIVATE_KEY_PATH")?;
-        let web = client_id(web, "missing or invalid YOUDO_APPLE_CLIENT_ID")?;
-        let app = client_id(app, "missing or invalid YOUDO_APPLE_IOS_CLIENT_ID")?;
+        let team = identifier(team, "missing or invalid TODINI_APPLE_TEAM_ID")?;
+        let kid = identifier(kid, "missing or invalid TODINI_APPLE_KEY_ID")?;
+        let path = path.ok_or("missing TODINI_APPLE_PRIVATE_KEY_PATH")?;
+        let web = client_id(web, "missing or invalid TODINI_APPLE_CLIENT_ID")?;
+        let app = client_id(app, "missing or invalid TODINI_APPLE_IOS_CLIENT_ID")?;
         if web == app {
-            return Err("YOUDO_APPLE_IOS_CLIENT_ID must differ from YOUDO_APPLE_CLIENT_ID");
+            return Err("TODINI_APPLE_IOS_CLIENT_ID must differ from TODINI_APPLE_CLIENT_ID");
         }
 
-        let pem = fs::read(path).map_err(|_| "cannot read YOUDO_APPLE_PRIVATE_KEY_PATH")?;
+        let pem = fs::read(path).map_err(|_| "cannot read TODINI_APPLE_PRIVATE_KEY_PATH")?;
         let (_, der) =
             pem_rfc7468::decode_vec(&pem).map_err(|_| "invalid Apple private key PEM")?;
         let key =

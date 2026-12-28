@@ -15,7 +15,7 @@ fn identity(subject: &str) -> VerifiedIdentity {
 async fn ownership_and_merge(pool: PgPool) {
     let auth = Auth {
         pool: pool.clone(),
-        origin: "https://youdo.example".into(),
+        origin: "https://todini.example".into(),
         base_path: String::new(),
         development_login: false,
         providers: Arc::new(vec![

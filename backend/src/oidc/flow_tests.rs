@@ -21,7 +21,7 @@ use tower::ServiceExt;
 fn provider(name: &'static str, tenant: Option<&str>) -> OidcResult<Provider> {
     Provider::configured(
         name,
-        "https://youdo.example/brporter",
+        "https://todini.example/brporter",
         Some("client".into()),
         Some(Credentials::Static(
             ClientSecret::new("secret".into()),
@@ -81,7 +81,7 @@ fn signed_apple() -> Provider {
             .unwrap(),
     )
     .unwrap();
-    let provider = Provider::from_settings("apple", "https://youdo.example", |name| {
+    let provider = Provider::from_settings("apple", "https://todini.example", |name| {
         Some(
             match name {
                 "CLIENT_ID" => "web",
@@ -354,7 +354,7 @@ async fn browser_login_binding(pool: PgPool) {
     offline.issuer = format!("{issuer}/missing");
     let auth = crate::auth::Auth {
         pool: pool.clone(),
-        origin: "https://youdo.example".into(),
+        origin: "https://todini.example".into(),
         base_path: "/brporter".into(),
         development_login: false,
         providers: Arc::new(vec![google, apple, microsoft, offline]),
@@ -385,7 +385,7 @@ async fn browser_login_binding(pool: PgPool) {
     assert_eq!(params["code_challenge_method"], "S256");
     assert_eq!(
         params["redirect_uri"],
-        "https://youdo.example/brporter/auth/google/callback"
+        "https://todini.example/brporter/auth/google/callback"
     );
     *nonce.lock().await = params["nonce"].to_string();
     let callback = format!(
@@ -405,7 +405,7 @@ async fn browser_login_binding(pool: PgPool) {
         .get_all(header::SET_COOKIE)
         .iter()
         .filter_map(|v| v.to_str().ok())
-        .find(|v| v.starts_with("__Host-youdo-session="))
+        .find(|v| v.starts_with("__Host-todini-session="))
         .unwrap()
         .split(';')
         .next()
@@ -430,8 +430,8 @@ async fn browser_login_binding(pool: PgPool) {
                     .uri(path)
                     .header(header::CONTENT_TYPE, "application/json")
                     .header(header::COOKIE, session)
-                    .header(header::ORIGIN, "https://youdo.example")
-                    .header("x-youdo-account", google_account)
+                    .header(header::ORIGIN, "https://todini.example")
+                    .header("x-todini-account", google_account)
                     .body(Body::from(payload.to_string()))
                     .unwrap(),
             )
@@ -468,7 +468,7 @@ async fn browser_login_binding(pool: PgPool) {
     }
     assert_eq!(
         attempt.headers()[header::LOCATION],
-        "https://youdo.example/brporter/auth/link/complete"
+        "https://todini.example/brporter/auth/link/complete"
     );
     assert_eq!(
         get("/auth/link/complete", "").await.status(),
@@ -505,8 +505,8 @@ async fn browser_login_binding(pool: PgPool) {
                 .method("POST")
                 .uri("/api/v1/account-deletions")
                 .header(header::COOKIE, session)
-                .header(header::ORIGIN, "https://youdo.example")
-                .header("x-youdo-account", account)
+                .header(header::ORIGIN, "https://todini.example")
+                .header("x-todini-account", account)
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -547,7 +547,7 @@ async fn browser_login_binding(pool: PgPool) {
         .get_all(header::SET_COOKIE)
         .iter()
         .filter_map(|v| v.to_str().ok())
-        .find(|v| v.starts_with("__Host-youdo-session="))
+        .find(|v| v.starts_with("__Host-todini-session="))
         .unwrap()
         .split(';')
         .next()
@@ -565,7 +565,7 @@ async fn browser_login_binding(pool: PgPool) {
     let receipt: Value =
         serde_json::from_slice(&to_bytes(response.into_body(), 4096).await.unwrap()).unwrap();
     let id = receipt["id"].as_str().unwrap();
-    let deletion_failure = "https://youdo.example/brporter/auth/delete/complete?error=auth_failed";
+    let deletion_failure = "https://todini.example/brporter/auth/delete/complete?error=auth_failed";
     let wrong = get(&format!("/auth/delete/{id}"), "").await;
     let url = reqwest::Url::parse(wrong.headers()[header::LOCATION].to_str().unwrap()).unwrap();
     let params: HashMap<_, _> = url.query_pairs().collect();
@@ -607,14 +607,17 @@ async fn browser_login_binding(pool: PgPool) {
     .await;
     assert_eq!(
         verify.headers()[header::LOCATION],
-        "https://youdo.example/brporter/auth/delete/complete"
+        "https://todini.example/brporter/auth/delete/complete"
     );
     let status = app
         .clone()
         .oneshot(
             Request::builder()
                 .uri(format!("/api/v1/account-deletions/{id}"))
-                .header("x-youdo-deletion-claim", receipt["claim"].as_str().unwrap())
+                .header(
+                    "x-todini-deletion-claim",
+                    receipt["claim"].as_str().unwrap(),
+                )
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -701,8 +704,8 @@ async fn browser_login_binding(pool: PgPool) {
         .oneshot(
             Request::builder()
                 .uri("/api/v2/snapshot")
-                .header(header::COOKIE, format!("__Host-youdo-session={token}"))
-                .header("x-youdo-account", missing_workspace.to_string())
+                .header(header::COOKIE, format!("__Host-todini-session={token}"))
+                .header("x-todini-account", missing_workspace.to_string())
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -771,7 +774,7 @@ async fn browser_login_binding(pool: PgPool) {
         assert_eq!(
             result.headers()[header::LOCATION],
             format!(
-                "https://youdo.example/brporter/auth/native/complete?error=auth_failed&state={native_state}"
+                "https://todini.example/brporter/auth/native/complete?error=auth_failed&state={native_state}"
             )
         );
         assert_eq!(
@@ -844,7 +847,7 @@ async fn browser_login_binding(pool: PgPool) {
                 .method(method)
                 .uri(path)
                 .header(header::AUTHORIZATION, authorization)
-                .header("x-youdo-account", account_id.to_string())
+                .header("x-todini-account", account_id.to_string())
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -888,7 +891,7 @@ async fn browser_login_binding(pool: PgPool) {
                 .uri("/api/v2/snapshot")
                 .header(header::AUTHORIZATION, format!("Bearer {token}"))
                 .header(header::COOKIE, session)
-                .header("x-youdo-account", account_id.to_string())
+                .header("x-todini-account", account_id.to_string())
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -901,7 +904,7 @@ async fn browser_login_binding(pool: PgPool) {
             Request::builder()
                 .method("DELETE")
                 .uri("/api/v1/native-session")
-                .header(header::ORIGIN, "https://youdo.example")
+                .header(header::ORIGIN, "https://todini.example")
                 .body(Body::empty())
                 .unwrap(),
         )

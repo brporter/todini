@@ -161,21 +161,21 @@ fn app_router(auth: auth::Auth, web: &str, options: SiteOptions) -> Router {
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let origin = env::var("YOUDO_BASE_URL").unwrap_or_else(|_| "https://getyoudo.com".into());
-    let addr: SocketAddr = env::var("YOUDO_BIND")
+    let origin = env::var("TODINI_BASE_URL").unwrap_or_else(|_| "https://todini.app".into());
+    let addr: SocketAddr = env::var("TODINI_BIND")
         .unwrap_or_else(|_| "127.0.0.1:8080".into())
         .parse()?;
     let parsed = reqwest::Url::parse(&origin)?;
-    let base_path = env::var("YOUDO_BASE_PATH").unwrap_or_default();
+    let base_path = env::var("TODINI_BASE_PATH").unwrap_or_default();
     let development_login =
-        cfg!(debug_assertions) && env::var("YOUDO_DEV_LOGIN").as_deref() == Ok("1");
+        cfg!(debug_assertions) && env::var("TODINI_DEV_LOGIN").as_deref() == Ok("1");
     if development_login && (!addr.ip().is_loopback() || parsed.host_str() != Some("127.0.0.1")) {
-        return Err("YOUDO_DEV_LOGIN requires a loopback bind and a 127.0.0.1 origin".into());
+        return Err("TODINI_DEV_LOGIN requires a loopback bind and a 127.0.0.1 origin".into());
     }
     if (parsed.scheme() != "https" && !(development_login && parsed.scheme() == "http"))
         || parsed.origin().ascii_serialization() != origin
     {
-        return Err("YOUDO_BASE_URL must be an HTTPS origin without a trailing slash (HTTP is allowed for local development sign-in)".into());
+        return Err("TODINI_BASE_URL must be an HTTPS origin without a trailing slash (HTTP is allowed for local development sign-in)".into());
     }
     if !base_path.is_empty()
         && (parsed.scheme() != "https"
@@ -187,7 +187,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     })
             }))
     {
-        return Err("YOUDO_BASE_PATH requires HTTPS and one lowercase developer path without a trailing slash".into());
+        return Err("TODINI_BASE_PATH requires HTTPS and one lowercase developer path without a trailing slash".into());
     }
     let public_base = format!("{origin}{base_path}");
     let mut providers = Vec::new();
@@ -196,7 +196,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             providers.push(provider);
         }
     }
-    let web = env::var("YOUDO_WEB_ROOT").unwrap_or_else(|_| "dist".into());
+    let web = env::var("TODINI_WEB_ROOT").unwrap_or_else(|_| "dist".into());
     let pool = PgPoolOptions::new()
         .max_connections(5)
         .connect(&env::var("DATABASE_URL")?)
@@ -210,7 +210,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         let command = args
             .next()
             .filter(|_| group == "sync" && args.next().is_none())
-            .ok_or("expected youdo-server sync <operation>")?;
+            .ok_or("expected todini-server sync <operation>")?;
         return sync::operate(&pool, &command).await;
     }
 
@@ -230,21 +230,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         SiteOptions {
             flags: auth::SiteFlags {
                 browser: if telemetry.enabled()
-                    && env::var("YOUDO_BROWSER_TELEMETRY").as_deref() == Ok("1")
+                    && env::var("TODINI_BROWSER_TELEMETRY").as_deref() == Ok("1")
                 {
                     telemetry::browser::Reporting::Enabled
                 } else {
                     telemetry::browser::Reporting::Disabled
                 },
             },
-            apple_app: env::var("YOUDO_IOS_APP_ID")
+            apple_app: env::var("TODINI_IOS_APP_ID")
                 .ok()
                 .filter(|value| !value.is_empty()),
             telemetry: telemetry.clone(),
         },
     );
 
-    eprintln!("YouDo listening on {}", listener.local_addr()?);
+    eprintln!("Todini listening on {}", listener.local_addr()?);
     let (stop, stopped) = tokio::sync::watch::channel(false);
     tokio::spawn(async move {
         shutdown().await;

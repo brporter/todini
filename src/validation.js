@@ -34,7 +34,7 @@ export function parseWorkspaceBackup(raw) {
 }
 
 export function validateWorkspace(value, shareId) {
-  if (!isWorkspace(value)) { throw new Error('Choose a YouDo workspace backup.'); }
+  if (!isWorkspace(value)) { throw new Error('Choose a Todini workspace backup.'); }
   const { tasks, lists, groups } = value;
   if (!validRecords(groups, group => textPresent(group.name))) { throw new Error('The backup has invalid groups.'); }
   const groupIndex = new Set(groups.map(group => group.id));

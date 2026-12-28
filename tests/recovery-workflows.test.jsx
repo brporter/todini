@@ -98,9 +98,9 @@ test('backup import, duplicate import, and schema errors', async () => {
   click('Import tasks');
   await screen.findByText('This backup is already in your workspace.');
   await importFile('{');
-  await screen.findByText('Choose a valid YouDo JSON backup.');
+  await screen.findByText('Choose a valid Todini JSON backup.');
   await importFile('{}');
-  await screen.findByText('Choose a YouDo workspace backup.');
+  await screen.findByText('Choose a Todini workspace backup.');
   click('Done');
   expect(data().tasks[0].title).toBe('imported');
 });
@@ -163,7 +163,7 @@ test('a valid large workspace backup can be restored', async () => {
   const backup = { ...emptyWorkspace(), tasks: [task('large', { notes })] };
   await start();
   click('Data settings');
-  await user().upload(input('Import workspace'), new File([JSON.stringify(backup, null, 2)], 'youdo-workspace.json', { type: 'application/json' }));
+  await user().upload(input('Import workspace'), new File([JSON.stringify(backup, null, 2)], 'todini-workspace.json', { type: 'application/json' }));
   click('Import tasks');
   await screen.findByText('Workspace imported.');
   expect(data().tasks[0].notes.length).toBe(notes.length);

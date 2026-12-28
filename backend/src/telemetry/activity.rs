@@ -81,7 +81,7 @@ impl Activity {
         let labels = [operation.clone(), KeyValue::new("scope", scope)];
         context
             .span()
-            .set_attribute(KeyValue::new("youdo.action", name));
+            .set_attribute(KeyValue::new("todini.action", name));
         metrics.operations.add(
             1,
             &[

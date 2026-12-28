@@ -30,7 +30,7 @@ test('settings export creates a JSON download and releases the object URL', () =
     },
   );
   const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {
-    expect(this.download).toBe('youdo-workspace.json');
+    expect(this.download).toBe('todini-workspace.json');
     expect(this.href).toBe('blob:test');
   });
   const { sync } = setup();

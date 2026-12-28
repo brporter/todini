@@ -38,7 +38,7 @@ function connect(account, listeners) {
     while (!signal.aborted) {
       try {
         const response = await fetch(appPath('/api/v2/wait'), {
-          headers: { 'X-YouDo-Account': account },
+          headers: { 'X-Todini-Account': account },
           signal: AbortSignal.any([signal, AbortSignal.timeout(pollLimit)]),
           cache: 'no-store',
           redirect: 'error',
@@ -69,7 +69,7 @@ function connect(account, listeners) {
     try {
       const url = new URL(appPath('/api/v2/live'), location.href);
       url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-      socket = new WebSocket(url, 'youdo.' + account);
+      socket = new WebSocket(url, 'todini.' + account);
     } catch {
       retry();
       return;

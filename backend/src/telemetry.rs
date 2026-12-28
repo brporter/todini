@@ -65,7 +65,7 @@ fn resource(revision: Option<String>) -> Resource {
     let revision = revision
         .filter(|value| value.len() == 40 && value.bytes().all(|byte| byte.is_ascii_hexdigit()));
     Resource::builder_empty()
-        .with_service_name("youdo-api")
+        .with_service_name("todini-api")
         .with_attributes([
             opentelemetry::KeyValue::new(
                 "service.version",
@@ -73,7 +73,7 @@ fn resource(revision: Option<String>) -> Resource {
             ),
             opentelemetry::KeyValue::new(
                 "deployment.environment.name",
-                environment(env::var("YOUDO_OTEL_ENVIRONMENT").ok().as_deref()),
+                environment(env::var("TODINI_OTEL_ENVIRONMENT").ok().as_deref()),
             ),
         ])
         .build()
@@ -126,7 +126,7 @@ fn warn_sdk() {
 
 impl Telemetry {
     pub(crate) async fn start(pool: PgPool) -> (Self, Option<Providers>) {
-        if env::var("YOUDO_OTEL_ENABLED").as_deref() != Ok("1") {
+        if env::var("TODINI_OTEL_ENABLED").as_deref() != Ok("1") {
             return (Self::default(), None);
         }
         warn_sdk();
@@ -171,7 +171,7 @@ impl Telemetry {
             .with_endpoint(format!("{endpoint}/v1/metrics"))
             .build()?;
 
-        let resource = resource(env::var("YOUDO_REVISION").ok());
+        let resource = resource(env::var("TODINI_REVISION").ok());
         let processor = BatchSpanProcessor::builder(spans)
             .with_batch_config(
                 BatchConfigBuilder::default()
@@ -199,7 +199,7 @@ impl Telemetry {
 
         let signup = Arc::new(metrics::Signup::default());
         let telemetry = Self::new(
-            traces.tracer("youdo"),
+            traces.tracer("todini"),
             metrics::Metrics::new(&meters, signup.clone()),
         );
         let signup = tokio::spawn(signup.refresh(pool));

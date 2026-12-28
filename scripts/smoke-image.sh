@@ -2,7 +2,7 @@
 set -euo pipefail
 
 image=${1:?Expected image name}
-network=$(docker network create "youdo-test-$$-$RANDOM")
+network=$(docker network create "todini-test-$$-$RANDOM")
 cleanup() {
     if [[ -n ${app:-} ]]; then docker rm -f "$app" >/dev/null; fi
     if [[ -n ${database:-} ]]; then docker rm -fv "$database" >/dev/null; fi

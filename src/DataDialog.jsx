@@ -54,7 +54,7 @@ export function DataDialog({ close, data, session, sync, error, notifications, d
     const url = URL.createObjectURL(file);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'youdo-workspace.json';
+    link.download = 'todini-workspace.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -66,7 +66,7 @@ export function DataDialog({ close, data, session, sync, error, notifications, d
     try {
       setBackup(parseWorkspaceBackup(await file.text()));
     } catch (cause) {
-      setNotice({ text: cause instanceof SyntaxError ? 'Choose a valid YouDo JSON backup.' : cause.message, error: true });
+      setNotice({ text: cause instanceof SyntaxError ? 'Choose a valid Todini JSON backup.' : cause.message, error: true });
     }
   }
 
@@ -105,7 +105,7 @@ export function DataDialog({ close, data, session, sync, error, notifications, d
         <button className="button secondary" onClick={notifications.toggle}>
           {notifications.enabled ? 'Disable browser reminders' : 'Enable browser reminders'}
         </button>
-        <p className="muted" role="status">{notifications.message || 'Browser reminders work while YouDo is open.'}</p>
+        <p className="muted" role="status">{notifications.message || 'Browser reminders work while Todini is open.'}</p>
       </>}
       <DeviceTransfer source={deviceTasks} transfer={transfer} />
       {exporting ? <>
@@ -127,7 +127,7 @@ export function DataDialog({ close, data, session, sync, error, notifications, d
       <AccountDeletion session={session} />
       <RequestDetails id={status.requestId} />
       <RequestDetails id={notice?.requestId} />
-      {session.browserTelemetry === true && <p className="muted">YouDo measures how often site requests run and how they end.</p>}
+      {session.browserTelemetry === true && <p className="muted">Todini measures how often site requests run and how they end.</p>}
       {notice && <p className={notice.error ? 'error' : 'muted'} role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       <div className="dialog-actions"><button className="button primary" onClick={close}>Done</button></div>

@@ -6,9 +6,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 test('Apple secrets stay private and each signed token matches its client', () => {
-  const home = mkdtempSync(join(tmpdir(), 'youdo-test-'));
+  const home = mkdtempSync(join(tmpdir(), 'todini-test-'));
   try {
-    const output = join(home, '.config', 'youdo-local');
+    const output = join(home, '.config', 'todini-local');
     mkdirSync(output, { recursive: true });
     const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
     const key = join(home, 'fixture.p8');
@@ -18,7 +18,7 @@ test('Apple secrets stay private and each signed token matches its client', () =
     const file = join(output, readdirSync(output)[0]);
     expect(statSync(file).mode & 0o777).toBe(0o600);
     const config = Object.fromEntries(readFileSync(file, 'utf8').trim().split('\n').map(line => line.split('=')));
-    for (const prefix of ['YOUDO_APPLE_', 'YOUDO_APPLE_IOS_']) {
+    for (const prefix of ['TODINI_APPLE_', 'TODINI_APPLE_IOS_']) {
       const token = config[prefix + 'CLIENT_SECRET'];
       expect(log).not.toContain(token);
       const [header, body, signature] = token.split('.');

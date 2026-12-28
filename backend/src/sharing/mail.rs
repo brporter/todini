@@ -21,7 +21,7 @@ fn escape_html(value: &str) -> String {
 impl InvitationEmail {
     pub fn new(name: &str, url: &str) -> Self {
         let text = format!(
-            "You’re invited to join “{name}” on YouDo. Sign in and accept the invitation to see the list and work on tasks together.\n\nThis personal link expires in seven days. Please keep it private.\n\n{url}"
+            "You’re invited to join “{name}” on Todini. Sign in and accept the invitation to see the list and work on tasks together.\n\nThis personal link expires in seven days. Please keep it private.\n\n{url}"
         );
         let html = format!(
             include_str!("invitation.html"),
@@ -29,7 +29,7 @@ impl InvitationEmail {
             url = escape_html(url)
         );
         Self {
-            subject: "You’re invited to a shared list on YouDo",
+            subject: "You’re invited to a shared list on Todini",
             text,
             html,
         }

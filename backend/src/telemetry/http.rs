@@ -254,7 +254,7 @@ pub(crate) async fn measure(
             let op = *slot.0.lock().expect("request operation");
             context
                 .span()
-                .set_attribute(KeyValue::new("youdo.operation", op.label()));
+                .set_attribute(KeyValue::new("todini.operation", op.label()));
             let result = if status.is_success() {
                 "success"
             } else if status.is_client_error() || status.is_server_error() {
@@ -318,13 +318,13 @@ impl Sample {
             Direction::Request => (
                 "request",
                 "http.request.body.size",
-                "youdo.request_size_source",
+                "todini.request_size_source",
                 &metrics.request_body,
             ),
             Direction::Response => (
                 "response",
                 "http.response.body.size",
-                "youdo.response_size_source",
+                "todini.response_size_source",
                 &metrics.response_body,
             ),
         };

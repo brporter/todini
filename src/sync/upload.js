@@ -25,7 +25,7 @@ export async function upload(request, action, saveUpload) {
   if (source.records) { for (const record of source.records) counts[record.kind + 's']++; }
   else { for (const collection of Object.keys(counts)) counts[collection] = source[collection]?.length ?? 0; }
   const headers = (key, type = 'application/json') => ({
-    'Idempotency-Key': key, 'X-YouDo-Generation': action.generation, 'Content-Type': type,
+    'Idempotency-Key': key, 'X-Todini-Generation': action.generation, 'Content-Type': type,
   });
   const commit = async id => (await request('/uploads/' + id + '/commit',
     { method: 'POST', headers: headers(plan.commit), body: '{}' })).value;

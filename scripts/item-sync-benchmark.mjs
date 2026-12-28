@@ -3,11 +3,11 @@ import { createHash, randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { makeWorkspace } from './item-sync-fixture.mjs';
 
-const origin = new URL(process.env.YOUDO_BENCH_URL ?? 'http://127.0.0.1:18080');
+const origin = new URL(process.env.TODINI_BENCH_URL ?? 'http://127.0.0.1:18080');
 assert(['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname), 'Use a disposable loopback server');
-const account = process.env.YOUDO_BENCH_ACCOUNT;
-const token = process.env.YOUDO_BENCH_TOKEN;
-assert(account && token, 'Set YOUDO_BENCH_ACCOUNT and YOUDO_BENCH_TOKEN for a disposable empty account');
+const account = process.env.TODINI_BENCH_ACCOUNT;
+const token = process.env.TODINI_BENCH_TOKEN;
+assert(account && token, 'Set TODINI_BENCH_ACCOUNT and TODINI_BENCH_TOKEN for a disposable empty account');
 const lists = Number(process.argv[2] ?? 100);
 const perList = Number(process.argv[3] ?? 100);
 assert(Number.isSafeInteger(lists) && Number.isSafeInteger(perList) && lists > 0 && perList > 7);
@@ -15,9 +15,9 @@ assert(Number.isSafeInteger(lists) && Number.isSafeInteger(perList) && lists > 0
 const totals = [];
 let generation;
 async function call(path, { method = 'GET', body, match, type = 'application/json', key } = {}) {
-  const headers = { Authorization: 'Bearer ' + token, 'X-YouDo-Account': account };
+  const headers = { Authorization: 'Bearer ' + token, 'X-Todini-Account': account };
   if (body !== undefined) { headers['Content-Type'] = type; }
-  if (key) { Object.assign(headers, { 'Idempotency-Key': key, 'X-YouDo-Generation': generation }); }
+  if (key) { Object.assign(headers, { 'Idempotency-Key': key, 'X-Todini-Generation': generation }); }
   if (match) { headers['If-Match'] = '"' + match + '"'; }
   const start = performance.now();
   const response = await fetch(new URL(origin.pathname.replace(/\/$/, '') + '/api' + path, origin), {

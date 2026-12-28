@@ -18,8 +18,8 @@ jobs:
           context: .
           platforms: linux/amd64
           load: true
-          tags: youdo:release
-          build-args: YOUDO_REVISION=${{ github.sha }}
+          tags: todini:release
+          build-args: TODINI_REVISION=${{ github.sha }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
@@ -30,7 +30,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Verify packaged application
-        run: bash scripts/smoke-image.sh youdo:release
+        run: bash scripts/smoke-image.sh todini:release
       - uses: docker/login-action@v4
         if: inputs.publish
         with:
@@ -41,24 +41,24 @@ jobs:
         if: inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
-          IMAGE: ghcr.io/${{ github.repository_owner }}/youdo
+          IMAGE: ghcr.io/${{ github.repository_owner }}/todini
         run: |
-          docker tag youdo:release "$IMAGE:$GITHUB_SHA"
+          docker tag todini:release "$IMAGE:$GITHUB_SHA"
           docker push "$IMAGE:$GITHUB_SHA"
           digest=$(docker buildx imagetools inspect "$IMAGE:$GITHUB_SHA" --format '{{.Manifest.Digest}}')
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           echo "$IMAGE@$digest" >> "$GITHUB_STEP_SUMMARY"
           tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
           if [[ "$tip" == "$GITHUB_SHA" ]]; then
-            docker tag youdo:release "$IMAGE:latest"
+            docker tag todini:release "$IMAGE:latest"
             docker push "$IMAGE:latest"
           fi
-          docker image save youdo:release | gzip -c > youdo-linux-amd64.tar.gz
+          docker image save todini:release | gzip -c > todini-linux-amd64.tar.gz
       - uses: actions/upload-artifact@v6
         if: inputs.publish
         with:
-          name: youdo-linux-amd64
-          path: youdo-linux-amd64.tar.gz
+          name: todini-linux-amd64
+          path: todini-linux-amd64.tar.gz
           compression-level: 0
           retention-days: 7
           if-no-files-found: error

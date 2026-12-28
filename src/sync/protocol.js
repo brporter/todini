@@ -82,7 +82,7 @@ export function transport(accountId, shareId, signal) {
       : method === 'GET' ? browserOp.SYNC_READ : browserOp.SYNC_WRITE;
     const response = await siteFetch(operation, appPath('/api/v2' + scope + path), {
       method, body, redirect: 'error', cache: 'no-store', credentials: 'same-origin',
-      headers: { 'X-YouDo-Account': accountId, ...headers },
+      headers: { 'X-Todini-Account': accountId, ...headers },
       signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
     });
     if (response.status === httpStatus.notModified) { return { response }; }

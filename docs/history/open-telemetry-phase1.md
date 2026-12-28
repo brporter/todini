@@ -2,14 +2,14 @@
 
 ## Summary
 
-The [original proposal](https://github.com/brporter/youdo/blob/1043460e4b9def2df168663b6bf5a488845397ed/docs/history/open-telemetry-phase1.md)
+The [original proposal](https://github.com/brporter/todini/blob/1043460e4b9def2df168663b6bf5a488845397ed/docs/history/open-telemetry-phase1.md)
 combined application measurements with a private Grafana dashboard.
-Use the [telemetry guide](../telemetry.md) to configure what YouDo ships.
+Use the [telemetry guide](../telemetry.md) to configure what Todini ships.
 
 ## Measurements
 
 The design separated browser attempts from server responses so operators
-could distinguish client failures from server errors. YouDo also tracks
+could distinguish client failures from server errors. Todini also tracks
 committed changes, processing time, payload sizes and invitation mail
 (`backend/src/telemetry/metrics.rs:92-116`). PostgreSQL tracks signups
 independently of browser reports (`backend/migrations/0008_admin_telemetry.sql:1-18`).

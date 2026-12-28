@@ -20,7 +20,7 @@ function useTestStorage(t) {
 test('guest data and pending account transfers stay separate', t => {
   const storage = useTestStorage(t);
   const data = { ...emptyWorkspace(), tasks: [createTask({ id: 'private-task', title: 'Private' })] };
-  storage.set('youdo.workspace.v1', JSON.stringify(data));
+  storage.set('todini.workspace.v1', JSON.stringify(data));
   storage.set(accountTransfers('100').key, JSON.stringify(data));
   assert.deepEqual(guestStorage().read().workspace, emptyWorkspace());
   const account = accountTransfers('100');

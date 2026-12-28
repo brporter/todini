@@ -2,7 +2,7 @@ import { appPath, appStorageKey } from './app-path.js';
 import { accountTransfers } from './workspaceStorage.js';
 import { purgeAccount } from './sync/store.js';
 
-const receiptKey = appStorageKey('youdo.deletion');
+const receiptKey = appStorageKey('todini.deletion');
 const endpoint = appPath('/api/v1/account-deletions');
 const token = /^[A-Za-z0-9_-]{43}$/;
 const notFound = 404;
@@ -21,7 +21,7 @@ export function pendingDeletion() {
 
 export async function prepareDeletion(account) {
   const response = await fetch(endpoint, {
-    method: 'POST', headers: { 'X-YouDo-Account': account }, redirect: 'error', signal: AbortSignal.timeout(timeout),
+    method: 'POST', headers: { 'X-Todini-Account': account }, redirect: 'error', signal: AbortSignal.timeout(timeout),
   });
   if (!response.ok) { throw new Error(); }
 
@@ -35,7 +35,7 @@ export async function prepareDeletion(account) {
 export async function checkDeletion(receipt) {
   const { account, id, claim } = receipt;
   const response = await fetch(endpoint + '/' + id, {
-    headers: { 'X-YouDo-Deletion-Claim': claim }, redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(timeout),
+    headers: { 'X-Todini-Deletion-Claim': claim }, redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(timeout),
   });
   if (response.status === notFound) {
     sessionStorage.removeItem(receiptKey);
@@ -52,6 +52,6 @@ export async function checkDeletion(receipt) {
   localStorage.removeItem(storage.key);
   sessionStorage.removeItem(receiptKey);
   return { account, message: status.appleRevoked === false
-    ? 'Account deleted. Remove YouDo from Sign in with Apple to disconnect Apple access.'
+    ? 'Account deleted. Remove Todini from Sign in with Apple to disconnect Apple access.'
     : 'Account deleted.' };
 }

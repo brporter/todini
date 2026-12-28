@@ -54,7 +54,7 @@ describe('item sync contract', () => {
     const request = transport('17', '31', new AbortController().signal);
     expect((await request('/snapshot')).response.status).toBe(304);
     expect(fetch.mock.calls[0]).toEqual(['/api/v2/shares/31/snapshot', expect.objectContaining({
-      method: 'GET', credentials: 'same-origin', redirect: 'error', headers: { 'X-YouDo-Account': '17' },
+      method: 'GET', credentials: 'same-origin', redirect: 'error', headers: { 'X-Todini-Account': '17' },
     })]);
     try { await request('/tasks/t7'); throw new Error('Unexpected success'); }
     catch (error) { expect(error).toBeInstanceOf(SyncError); expect(error.retryAfter).toBe(7000); }

@@ -57,9 +57,9 @@ async fn import_produces_deltas(pool: PgPool) {
                     .method("PUT")
                     .uri(&part)
                     .header("authorization", format!("Bearer {TOKEN}"))
-                    .header("x-youdo-account", owner.to_string())
+                    .header("x-todini-account", owner.to_string())
                     .header("content-type", "application/octet-stream")
-                    .header("x-youdo-generation", GEN)
+                    .header("x-todini-generation", GEN)
                     .header("idempotency-key", part_key)
                     .body(Body::from(input.to_owned()))
                     .unwrap(),
@@ -134,7 +134,7 @@ async fn upload_limits_and_conflicts(pool: PgPool) {
             .custom(
                 "POST",
                 "/api/v2/uploads",
-                &[("idempotency-key", &key), ("x-youdo-generation", GEN)],
+                &[("idempotency-key", &key), ("x-todini-generation", GEN)],
                 manifest.to_string(),
             )
             .await;
@@ -154,7 +154,7 @@ async fn upload_limits_and_conflicts(pool: PgPool) {
                 &[
                     ("content-type", "application/octet-stream"),
                     ("idempotency-key", &read::uuid().unwrap().to_string()),
-                    ("x-youdo-generation", GEN),
+                    ("x-todini-generation", GEN),
                 ],
                 payload,
             )
@@ -278,7 +278,7 @@ async fn upload_limits_and_conflicts(pool: PgPool) {
         .custom(
             "POST",
             "/api/v2/uploads",
-            &[("idempotency-key", &key), ("x-youdo-generation", GEN)],
+            &[("idempotency-key", &key), ("x-todini-generation", GEN)],
             manifest.to_string(),
         )
         .await;
@@ -352,7 +352,7 @@ async fn upload_limits_and_conflicts(pool: PgPool) {
         .custom(
             "POST",
             "/api/v2/uploads",
-            &[("idempotency-key", &key), ("x-youdo-generation", GEN)],
+            &[("idempotency-key", &key), ("x-todini-generation", GEN)],
             manifest.to_string(),
         )
         .await;

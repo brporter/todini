@@ -1,4 +1,4 @@
-name: youdo-dev
+name: todini-dev
 services:
   workspace:
     build: .
@@ -10,26 +10,26 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://postgres:youdo-dev@127.0.0.1:5433/youdo
-      YOUDO_DEV_LOGIN: "1"
-      YOUDO_BASE_URL: http://127.0.0.1:5173
+      DATABASE_URL: postgres://postgres:todini-dev@127.0.0.1:5433/todini
+      TODINI_DEV_LOGIN: "1"
+      TODINI_BASE_URL: http://127.0.0.1:5173
     volumes:
-      - ..:/workspaces/YouDo
-      - modules:/workspaces/YouDo/node_modules
-      - target:/workspaces/YouDo/backend/target
+      - ..:/workspaces/Todini
+      - modules:/workspaces/Todini/node_modules
+      - target:/workspaces/Todini/backend/target
   db:
     image: postgres:17
     command: postgres -p 5433
     environment:
-      POSTGRES_DB: youdo
-      POSTGRES_PASSWORD: youdo-dev
+      POSTGRES_DB: todini
+      POSTGRES_PASSWORD: todini-dev
       PGPORT: "5433"
     ports:
       - "127.0.0.1:5433:5433"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-p", "5433", "-U", "postgres", "-d", "youdo"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-p", "5433", "-U", "postgres", "-d", "todini"]
       interval: 2s
       timeout: 3s
       retries: 30

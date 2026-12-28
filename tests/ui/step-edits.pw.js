@@ -5,7 +5,7 @@ test('independent step edits survive across tabs and overlapping edits keep the 
   await context.route('**/api/session', route => route.fulfill({ json: { account: null, providers: [] } }));
   await page.goto('/');
   const task = createTask({ title: 'Packing', steps: [{ id: 'first', title: 'Shoes', done: false }] });
-  await page.evaluate(task => localStorage.setItem('youdo.workspace.guest.v1',
+  await page.evaluate(task => localStorage.setItem('todini.workspace.guest.v1',
     JSON.stringify({ tasks: [task], lists: [], groups: [] })), task);
   await page.reload();
   const other = await context.newPage();

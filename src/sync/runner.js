@@ -186,7 +186,7 @@ export async function createRunner({ account, shareId, transfers, signal, onChan
       } else {
         const response = await request(frozen.path, {
           method: frozen.method, body: frozen.body, headers: { 'Content-Type': 'application/json',
-            'Idempotency-Key': action.id, 'X-YouDo-Generation': action.generation, ...frozen.headers },
+            'Idempotency-Key': action.id, 'X-Todini-Generation': action.generation, ...frozen.headers },
         });
         value = response.value;
       }

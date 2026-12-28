@@ -26,7 +26,7 @@ impl From<bool> for Presence {
     }
 }
 
-pub(super) const GENERATION: &str = "x-youdo-generation";
+pub(super) const GENERATION: &str = "x-todini-generation";
 pub(super) const MUTATION: &str = "idempotency-key";
 pub(super) const RECORD_LIMIT: usize = 1_500_000;
 

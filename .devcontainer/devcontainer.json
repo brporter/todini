@@ -1,14 +1,14 @@
 {
-  "name": "YouDo",
+  "name": "Todini",
   "dockerComposeFile": "compose.yaml",
   "service": "workspace",
-  "workspaceFolder": "/workspaces/YouDo",
+  "workspaceFolder": "/workspaces/Todini",
   "remoteUser": "developer",
   "shutdownAction": "stopCompose",
   "forwardPorts": [5173],
   "portsAttributes": {
     "5173": {
-      "label": "YouDo",
+      "label": "Todini",
       "requireLocalPort": true,
       "onAutoForward": "silent"
     }

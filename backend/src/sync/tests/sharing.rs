@@ -109,9 +109,9 @@ async fn shared_order_and_revocation(pool: PgPool) {
             Request::builder()
                 .method("DELETE")
                 .uri(format!("/api/shares/{grant}"))
-                .header("cookie", format!("__Host-youdo-session={TOKEN}"))
-                .header("origin", "https://youdo.example")
-                .header("x-youdo-account", owner.to_string())
+                .header("cookie", format!("__Host-todini-session={TOKEN}"))
+                .header("origin", "https://todini.example")
+                .header("x-todini-account", owner.to_string())
                 .body(Body::empty())
                 .unwrap(),
         )
