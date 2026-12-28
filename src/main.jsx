@@ -1,4 +1,4 @@
-import logo from './todini.svg';
+import logo from './todini.svg?no-inline';
 import { guestStorage } from './workspaceStorage.js';
 import { pendingDeletion } from './deletion';
 import { useReminders } from './useReminders';
